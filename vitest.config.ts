@@ -43,6 +43,19 @@ export default defineConfig({
           },
         },
       },
+      {
+        test: {
+          name: "db",
+          include: ["tests/db/**/*.test.ts", "tests/e2e/**/*.test.ts"],
+          // Once, before any file: check TEST_DATABASE_URL, then reset that
+          // database and apply the migration.
+          globalSetup: ["tests/setup/global-setup.ts"],
+          // Before each file: point the app's client at the test database.
+          setupFiles: ["tests/setup/database-environment.ts"],
+          // Files share one database, so they run one at a time.
+          fileParallelism: false,
+        },
+      },
     ],
   },
 });
