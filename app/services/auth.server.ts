@@ -15,6 +15,18 @@ export type ProfileRecord = {
   createdAt: Date;
 };
 
+/**
+ * The signed-in user, as every front door sees it: REST, GraphQL and MCP.
+ * It is the profile without `createdAt`.
+ */
+export type AuthUser = {
+  id: string;
+  username: string;
+  email: string;
+  bio: string | null;
+  avatarUrl: string | null;
+};
+
 type AuthResult = {
   profile: ProfileRecord;
   token: string;
@@ -69,6 +81,33 @@ export async function signin(input: SigninInput): Promise<AuthResult> {
 
   const { passwordHash: _, ...profile } = row;
   return { profile, token: profile.id };
+}
+
+/**
+ * Resolve a bearer token to the user it belongs to, or null.
+ *
+ * This is the one token check behind all three front doors. It lives in
+ * the service layer, not next to the cookie session, so a process without
+ * SESSION_SECRET (the MCP server) can call it.
+ *
+ * Bearer tokens are profile IDs in this simplified implementation.
+ * In production, you'd use JWTs or opaque tokens with a tokens table.
+ */
+export async function validateToken(token: string): Promise<AuthUser | null> {
+  return getUserById(token);
+}
+
+/**
+ * Look up the user with this profile ID, or null when there is none.
+ * The cookie session stores a profile ID, so the web door uses this too.
+ */
+export async function getUserById(id: string): Promise<AuthUser | null> {
+  const rows = await sql<AuthUser[]>`
+    SELECT id, username, email, bio, avatar_url
+    FROM profiles
+    WHERE id = ${id}
+  `;
+  return rows[0] ?? null;
 }
 
 // ── Helpers ──────────────────────────────────────────────────
