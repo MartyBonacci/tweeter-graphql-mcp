@@ -297,13 +297,30 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Ruling (2026-12-20):** Marty chose "Add the rule to the description". One sentence is added before "No token needed.": "A username is 3 to 20 letters, digits, or underscores."
 - **What it means:** a name that breaks the rule gets a validation error that names the rule. A well-formed name that no user has gets the not-found message.
 - **Reason:** Measured: the frozen `ProfileInput` rejects such a name before any lookup, and the description did not say so.
-- **Mentor's note, not Marty's words:** in the same reply, under D16, Marty also wrote "The other two descriptions stay as written." The mentor read that as being about the count, and applied his separate answer on this question. He can reverse it with a word.
+- **Mentor's note, not Marty's words:** in the same reply, under D16, Marty also wrote "The other two descriptions stay as written." The mentor read that as being about the count, and applied his separate answer on this question.
+- **Confirmed by Marty, 2026-12-20:** "Keep the added username sentence in get_profile."
 
 #### D18. A test ties each description to its input schema
 
 - **Ruling, in Marty's words (2026-12-20):** "Also have the MCP builder add a test that fails if a tool's description and its input schema disagree on a limit, such as the 140-character rule or the count range."
 - **What it means:** one test in the MCP stream. Every limit in a tool's input schema is stated in its description, and every range a description states is a limit in that schema. With D16 there is no count range; the limits are 1 to 140 and 3 to 20.
 - **Mentor's addition, not Marty's words:** the "up to 50" in `get_feed` is a limit of the service, not of an input schema. The end-to-end test seeds more tweets than that and checks that the tool returns exactly the number its description states.
+
+#### D19. The not-found wording stays
+
+- **Ruling, in Marty's words (2026-12-20):** "Keep the not-found wording."
+- **What it means:** `get_profile` answers a well-formed username that nobody has with `No user has the username "<username>".`, as a normal result and not an error.
+
+#### D20. Postgres notices go to stderr
+
+- **Ruling, in Marty's words (2026-12-20):** "Fix the Postgres notices in PR 3. Send them to stderr, do not discard them. Record it as a decision, since the file is outside the stream's fence."
+- **What it means:** the shared database client in `app/utils/db.server.ts` writes every Postgres notice to stderr. This is the one change PR 3 makes outside `mcp/` and its tests. It applies to the web app as well, whose notices move from stdout to stderr. A test holds it in place.
+- **Reason:** found by the reviewer of the MCP run: the client printed notices to stdout, and the MCP server's stdout carries the protocol and nothing else. A stray line there reaches the MCP client as a broken message.
+
+#### D21. Merge order for the two streams
+
+- **Ruling, in Marty's words (2026-12-20):** "I will merge PR 2 first, then you update PR 3 against main and record each conflict in its description. Before I merge PR 2 I need the before-and-after screenshots of the feed page."
+- **What it means:** GraphQL merges first. The MCP branch then takes in `main`, and its pull request description lists every file that conflicted and how each conflict was settled, as "Pull requests" above requires.
 
 ### Mentor's technical defaults
 
@@ -317,7 +334,7 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **The 140 rule:** `tweetSchema` in `app/utils/validation.ts`, reused as `PostTweetInput`. It counts JavaScript string length. Measured: 71 emoji have length 142 and are refused, while Postgres counts 71. This is not changed.
 - **"The same message":** the schema's own sentence, "Tweet must be 140 characters or less", appears word for word in the error from both doors. Measured with SDK 1.32.3: a 141-character tool call is refused with that sentence inside the error text.
 - **Unexpected errors:** both doors answer with a generic message. Measured: a raw Postgres error includes the failing row and the constraint name.
-- **Tests:** the optional fast-check test is included in PR 1. Budget: 14 tests in PR 1, 10 in the GraphQL stream, 7 in the MCP stream, 31 in all. That is above the "roughly 15 to 25" in "Tests": Marty added tests in D2, D5, D14 and D18, and each door has a test that an unexpected error leaks nothing. PR 1 grew by the `isLiked` regression tests and by tests for the two safety rules in D5. Contract tests are in PR 1, so PR 1's description records the deliberate-break check.
+- **Tests:** the optional fast-check test is included in PR 1. Budget: 14 tests in PR 1, 10 in the GraphQL stream, 8 in the MCP stream (7, and one for D20), 32 in all. That is above the "roughly 15 to 25" in "Tests": Marty added tests in D2, D5, D14 and D18, and each door has a test that an unexpected error leaks nothing. PR 1 grew by the `isLiked` regression tests and by tests for the two safety rules in D5. Contract tests are in PR 1, so PR 1's description records the deliberate-break check.
 - **Foundation in two builder runs** on the same branch: first the test setup with D5 and D2, then the contracts, lint, CI and the pull request.
 - **End-to-end:** the GraphQL and parity tests run against the built app, served on a free port.
 - **Test database:** Postgres in Docker, in its own container on its own port, with one database per tree. On Marty's machine port 5433 belongs to another project.
