@@ -112,17 +112,17 @@ app/
 ├── contracts/                 # Zod schemas for each GraphQL/MCP input and output
 ├── graphql/                   # GraphQL schema (SDL), resolvers, Yoga server
 ├── services/                  # Business logic (pure functions)
-│   ├── auth.server.ts         # signup, signin, validateToken, hashPassword
-│   ├── tweets.server.ts       # createTweet, getFeed, deleteTweet
+│   ├── auth.server.ts         # signup, signin, validateToken, getUserById, hashPassword
+│   ├── tweets.server.ts       # createTweet, getFeed, deleteTweet, getTweetsByUser
 │   ├── likes.server.ts        # toggleLike, getLikeCount, isLikedByUser
-│   └── profiles.server.ts    # getProfile, updateProfile, uploadAvatar
+│   └── profiles.server.ts     # getProfile, updateProfile
 ├── utils/                     # Infrastructure helpers
 │   ├── db.server.ts           # postgres client with camelCase transform
 │   ├── session.server.ts      # cookie session config (createCookieSessionStorage)
 │   ├── api.server.ts          # internal API fetch helper for page routes
 │   ├── graphql.server.ts      # internal GraphQL fetch helper for page routes
-│   ├── auth.server.ts         # authenticateRequest (resolve cookie or bearer token)
-│   ├── cloudinary.server.ts   # avatar upload to Cloudinary
+│   ├── auth.server.ts         # authenticateRequest, requireAuth (resolve cookie or bearer token)
+│   ├── cloudinary.server.ts   # uploadAvatar (to Cloudinary)
 │   └── validation.ts          # shared Zod schemas (signup, signin, tweet, profileEdit)
 └── components/                # Reusable UI components
 mcp/
@@ -295,9 +295,8 @@ Each tool's description, written for a model to read, is in `mcp/descriptions.ts
 - Programmatic routes (`app/routes.ts` with `RouteConfig[]` — NOT file-based)
 - TypeScript (strict mode)
 - Functional programming patterns (not OOP)
-- Tailwind CSS + Flowbite
-- Zod validation
-- Remix hook forms
+- Tailwind CSS v4
+- Zod: the feed page parses the GraphQL answer with the shared contracts
 - Mobile responsive
 - Classic Twitter blue-and-white aesthetic
 
@@ -309,7 +308,7 @@ Each tool's description, written for a model to read, is in `mcp/descriptions.ts
 - TypeScript (strict mode)
 - Functional programming patterns (not OOP)
 - Service layer for business logic
-- Zod validation on all API inputs
+- Zod validation on every GraphQL and MCP argument, and on every JSON body REST reads
 - Dual auth: cookie sessions (web) + bearer tokens (mobile)
 
 ### Database
@@ -321,7 +320,7 @@ Each tool's description, written for a model to read, is in `mcp/descriptions.ts
 
 ### Security
 - @node-rs/argon2 (password hashing)
-- Zod (frontend UX + backend security validation)
+- Zod (input validation in the API, as listed under Backend)
 - Parameterized SQL queries (no string concatenation)
 - Secrets in environment variables only
 
