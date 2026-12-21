@@ -42,9 +42,11 @@ let shuttingDown = false;
 /**
  * Close the database pool, then the MCP connection, then exit. Runs once.
  *
- * The pool closes first: `sql.end` lets queries already running finish
- * (for up to 5 seconds), so a tool call that was in flight when stdin
- * closed can still send its answer before the connection closes.
+ * The pool closes first: `sql.end` lets a query that is already running
+ * finish (for up to 5 seconds), but it refuses any query that starts after
+ * it. So a tool call in flight when stdin closed can still answer only if
+ * its last query was already running. `post_tweet` runs two queries in a
+ * row, and its second one can be refused, which ends the call in an error.
  */
 const shutdown = async (): Promise<void> => {
   if (shuttingDown) return;
