@@ -203,7 +203,7 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 #### D3. No email through the new doors
 
 - **Ruling:** Marty chose "Leave email out".
-- **What it means:** `ProfileOutput` is `id`, `username`, `bio`, `avatarUrl`, `createdAt`. The service still returns email, and the contract drops it. REST is not changed and still serves email on its public profile endpoint. The README's production note says so.
+- **What it means:** `ProfileOutput` is `username`, `bio`, `avatarUrl`, `createdAt` (D10 removed `id` the same day). The service still returns email, and the contract drops it. REST is not changed and still serves email on its public profile endpoint. The README's production note says so.
 - **Reason:** `profile` and `get_profile` need no auth, so anything in the contract is readable by anyone.
 
 #### D4. The MCP server identifies its user by a token, and the token is optional
@@ -248,6 +248,33 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Reason:** the spec asks for "a description written for a model to read". The wording decides when and how a model reaches for each tool.
 - **Mentor's note, not Marty's words:** PR 3 is not ready to merge while a placeholder remains. Marty gives the words and a builder commits them, or he edits the file himself.
 
+#### D10. The new doors show usernames, not profile ids
+
+- **Ruling, in Marty's words (2026-12-20):** "Before the contracts freeze, can the feed, profile, and viewer outputs drop profile ids and use usernames? If nothing on the feed page needs the id, remove it."
+- **What it means:** `FeedOutput` has no `profileId`, and `ProfileOutput` and `ViewerOutput` have no `id`. A tweet keeps its own `id`. This changes the field lists in D3 above and in R1 of the contracts. `PostTweetOutput` keeps `profileId`: it is the id of the user who just posted, who already holds it as their own token.
+- **Reason:** Measured: no page uses a profile id. The feed page, the profile page and `TweetCard` use the tweet's `id` and the author's `username` only. A bearer token is the profile id (see D12), so a profile id in a public answer is a credential.
+
+#### D11. The two shared messages stay as written
+
+- **Ruling, in Marty's words (2026-12-20):** "keep both messages."
+- **What it means:** "You must be signed in to post a tweet." and "Something went wrong. Please try again." Both doors say them word for word.
+
+#### D12. The token weakness is accepted for the demo only
+
+- **Ruling, in Marty's words (2026-12-20):** "accepted for the demo, never deployed as it stands."
+- **What it means:** the bearer token is the profile id. REST still returns profile ids, so anyone who can read them can post as that user. This work does not fix it. The README's production note in PR 4 says so plainly, and nothing from this work is deployed until tokens are real.
+- **Reason:** it was true of REST before this work, and fixing it is outside the spec.
+
+#### D13. The quality standards follow the spec
+
+- **Ruling, in Marty's words (2026-12-20):** "replace those lines with the spec's standards, with a dated note, in PR 1."
+- **What it means:** in `.specswarm/quality-standards.md`, the 90% coverage lines and the Playwright line give way to what this spec says under "Tests": a small suite of about 15 to 25 tests in Vitest, four kinds of test, end-to-end over HTTP and MCP stdio, no browser tests and no coverage gate. A dated note says when and why.
+
+#### D14. PR 1 also proves REST auth with a test, and main is protected
+
+- **Ruling, in Marty's words (2026-12-20):** "add an automated test that REST returns 200 with a valid token and 401 with a wrong or missing one." "Main is now protected: a pull request and the ci check are required, and branches must be up to date before merging."
+- **What it means:** one more test in PR 1. D8 is done: Marty set the protection himself. A branch must contain the tip of `main` before it can merge.
+
 ### Mentor's technical defaults
 
 Marty has not ruled on these. They were listed in the review. He can overturn any of them.
@@ -260,7 +287,7 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **The 140 rule:** `tweetSchema` in `app/utils/validation.ts`, reused as `PostTweetInput`. It counts JavaScript string length. Measured: 71 emoji have length 142 and are refused, while Postgres counts 71. This is not changed.
 - **"The same message":** the schema's own sentence, "Tweet must be 140 characters or less", appears word for word in the error from both doors. Measured with SDK 1.32.3: a 141-character tool call is refused with that sentence inside the error text.
 - **Unexpected errors:** both doors answer with a generic message. Measured: a raw Postgres error includes the failing row and the constraint name.
-- **Tests:** the optional fast-check test is included in PR 1. Budget: about 13 tests in PR 1, 7 in the GraphQL stream, 5 in the MCP stream. PR 1 grew by the `isLiked` regression tests and by tests for the two safety rules in D5. Contract tests are in PR 1, so PR 1's description records the deliberate-break check.
+- **Tests:** the optional fast-check test is included in PR 1. Budget: about 14 tests in PR 1, 7 in the GraphQL stream, 5 in the MCP stream. PR 1 grew by the `isLiked` regression tests and by tests for the two safety rules in D5. Contract tests are in PR 1, so PR 1's description records the deliberate-break check.
 - **Foundation in two builder runs** on the same branch: first the test setup with D5 and D2, then the contracts, lint, CI and the pull request.
 - **End-to-end:** the GraphQL and parity tests run against the built app, served on a free port.
 - **Test database:** Postgres in Docker, in its own container on its own port, with one database per tree. On Marty's machine port 5433 belongs to another project.
