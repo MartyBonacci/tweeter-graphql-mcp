@@ -25,6 +25,7 @@ npm test                 # Run every test: unit, then database
 npm run test:unit        # Tests that need no database
 npm run test:db          # Reset the test database, migrate, run database tests
 npm run test:db:down     # Stop the test Postgres and delete its data
+npm run mcp              # Start the MCP server on stdio (for an MCP client, not a terminal)
 psql $DATABASE_URL < migrations/001-initial-schema.sql  # Run DB migration
 ```
 
@@ -38,8 +39,9 @@ Vitest, configured in `vitest.config.ts` as two projects split by folder:
 tests/
   unit/     no database: schemas, contracts, small pure helpers
   graphql/  no database: GraphQL adapter tests (services and auth stubbed) and the schema check
+  mcp/      no database: MCP tools through an in-memory client, services stubbed
   db/       against the test database: services and contract tests
-  e2e/      against the test database: the built app over real HTTP (GraphQL, and REST/GraphQL parity)
+  e2e/      against the test database: the built app over real HTTP (GraphQL, and REST/GraphQL parity), and the MCP server as a child process over stdio
   setup/    shared setup, URL check and seed helpers (never run as tests)
 ```
 
@@ -47,6 +49,7 @@ tests/
 - **The setup refuses a database that is not local.** Before any reset it checks that the URL has one host (`localhost`, `127.0.0.1` or `::1`) and a database name containing `test`. Never point tests at Neon.
 - **Contract tests** (`tests/db/contracts.test.ts`) call each real service and parse the result with its schema from `app/contracts/`. If a service changes its output shape, they fail.
 - **Adapter tests** (`tests/graphql/`) send queries to the Yoga handler in-process, with the services and `authenticateRequest` stubbed, and assert on what a client receives.
+- **MCP adapter tests** (`tests/mcp/`) connect a real SDK client to the server over the SDK's in-memory transport, with the services passed in as stubs. One of them fails if a tool's description and its input schema disagree on a limit.
 - **End-to-end tests** (`tests/e2e/`) build the app, serve it on a free port against the test database with `NODE_ENV=test`, and talk to it with `fetch`. Nothing is stubbed.
 - Each database test empties the tables and seeds exactly the rows it needs, with explicit `created_at` values.
 - Every test name states a behaviour in plain words.
@@ -82,6 +85,17 @@ export default function Component({ loaderData }: Route.ComponentProps) { ... }
 
 All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-based routing.**
 
+## MCP Server
+
+`mcp/` is a front door for AI clients: an MCP server over stdio, so Claude Code or any MCP client can use Tweeter as tools. It is a thin adapter like REST, calling the services directly.
+
+- `mcp/descriptions.ts` holds the three tool descriptions (`get_feed`, `get_profile`, `post_tweet`). Marty wrote them; do not change one, or the code it describes, without asking him.
+- `mcp/tools.ts` builds the server and starts nothing. It takes the services as a parameter. Inputs are the contracts' schemas; every result is parsed with the contract's output schema before it is answered, so no email or profile id leaves.
+- `mcp/server.ts` is the entry point: real services, stdio transport.
+- **The token:** `TWEETER_MCP_TOKEN` holds the token signin returns. It is optional: without a valid one, `post_tweet` is refused with the shared auth message, and the two reads still work. The server never loads the cookie session and needs no `SESSION_SECRET`.
+- **stdout is the protocol.** Nothing the server runs may write to stdout: no `console.log`, logs go to stderr. The shared database client sends Postgres notices to stderr too (decision D20). Start it from a client with `npm run --silent mcp`, so npm's banner stays off stdout.
+- When stdin closes, the server closes the database pool and exits.
+
 ## Conventions
 
 - **Functional programming only** — no classes, no OOP patterns. Pure functions, composition, immutable data.
@@ -103,6 +117,7 @@ All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-base
 - **Database**: PostgreSQL via Neon, `postgres` npm package
 - **Auth**: @node-rs/argon2 for password hashing, `createCookieSessionStorage` for sessions
 - **Storage**: Cloudinary for avatar uploads
+- **MCP**: `@modelcontextprotocol/sdk` (stdio), run with `tsx`
 
 ## Database Tables
 

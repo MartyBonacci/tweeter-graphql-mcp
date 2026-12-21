@@ -52,6 +52,11 @@
   - Schema written as SDL in `app/graphql/schema.ts`; resolvers parse with the shared contracts in `app/contracts/`
   - The browser explorer only under `npm run dev`
 
+### MCP Server
+- **@modelcontextprotocol/sdk** (1.x) — the official MCP TypeScript SDK; the server in `mcp/` speaks stdio
+  - Tool input schemas are the app's own Zod 3 schemas from `app/contracts/`; do not import `zod/v4`
+- **tsx** (4.x) — runs `mcp/server.ts` directly with `npm run mcp`, resolving the `~` alias from `tsconfig.json`
+
 ## Testing
 
 ### Unit & Integration
@@ -77,12 +82,14 @@
 - `tailwindcss` + `flowbite` / `flowbite-react` (styling)
 - `cloudinary` (image uploads)
 - `graphql` + `graphql-yoga` (the GraphQL endpoint)
+- `@modelcontextprotocol/sdk` (MCP server over stdio)
 - `uuid` / uuidv7 generation
 
 ### Testing and Tooling (dev dependencies)
 - `vitest` (test runner)
 - `fast-check` (property-based tests)
 - `eslint`, `@eslint/js`, `typescript-eslint` (linting)
+- `tsx` (runs the MCP server's TypeScript entry point)
 
 ### General Purpose
 - `date-fns` (date manipulation, if needed)
