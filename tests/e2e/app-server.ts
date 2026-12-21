@@ -75,7 +75,9 @@ export async function startBuiltApp(): Promise<RunningApp> {
     await waitUntilReady(baseUrl, server);
   } catch (error) {
     await stopProcess(server);
-    throw new Error(`The app did not start: ${(error as Error).message}\n${output}`);
+    throw new Error(`The app did not start: ${(error as Error).message}\n${output}`, {
+      cause: error,
+    });
   }
 
   return { baseUrl, stop: () => stopProcess(server) };
