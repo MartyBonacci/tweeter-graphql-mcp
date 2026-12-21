@@ -83,7 +83,7 @@ export default function Component({ loaderData }: Route.ComponentProps) { ... }
 
 ### Programmatic Routes
 
-All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-based routing.**
+All routes are defined in `app/routes.ts`, in one array checked with `satisfies RouteConfig`. **NOT file-based routing.**
 
 ## MCP Server
 

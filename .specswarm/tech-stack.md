@@ -11,7 +11,7 @@
 ### Framework
 - **React Router v7** (framework mode)
   - Loaders and actions for server-first data flow
-  - Programmatic routes via `RouteConfig[]` in `app/routes.ts`
+  - Programmatic routes in `app/routes.ts`, in one array checked with `satisfies RouteConfig`
   - Route types from `+types` auto-generation (`npx react-router typegen`)
 
 ### Language
@@ -23,7 +23,7 @@
 - **Vite** (via React Router v7)
 
 ### Styling
-- **Tailwind CSS** + **Flowbite**
+- **Tailwind CSS**
   - Classic Twitter blue-and-white aesthetic
   - Mobile responsive
 
@@ -35,7 +35,6 @@
 
 ### Validation
 - **Zod** — frontend (UX) and backend (security)
-- **Remix Hook Forms** — form management with Zod integration
 - Shared schemas in `app/utils/validation.ts`
 
 ### Authentication
@@ -79,7 +78,7 @@
 - `postgres` (PostgreSQL client)
 - `zod` (validation)
 - `@node-rs/argon2` (password hashing)
-- `tailwindcss` + `flowbite` / `flowbite-react` (styling)
+- `tailwindcss` (styling)
 - `cloudinary` (image uploads)
 - `graphql` + `graphql-yoga` (the GraphQL endpoint)
 - `@modelcontextprotocol/sdk` (MCP server over stdio)
