@@ -38,29 +38,36 @@ Vitest, configured in `vitest.config.ts` as two projects split by folder:
 ```
 tests/
   unit/     no database: schemas, contracts, small pure helpers
+  graphql/  no database: GraphQL adapter tests (services and auth stubbed) and the schema check
   mcp/      no database: MCP tools through an in-memory client, services stubbed
   db/       against the test database: services and contract tests
-  e2e/      against the test database: the MCP server as a child process over stdio
+  e2e/      against the test database: the built app over real HTTP (GraphQL, and REST/GraphQL parity), and the MCP server as a child process over stdio
   setup/    shared setup, URL check and seed helpers (never run as tests)
 ```
 
 - **Tests read `TEST_DATABASE_URL` only** — from the environment, then `.env.test`. They never read `DATABASE_URL` or `.env`.
 - **The setup refuses a database that is not local.** Before any reset it checks that the URL has one host (`localhost`, `127.0.0.1` or `::1`) and a database name containing `test`. Never point tests at Neon.
 - **Contract tests** (`tests/db/contracts.test.ts`) call each real service and parse the result with its schema from `app/contracts/`. If a service changes its output shape, they fail.
+- **Adapter tests** (`tests/graphql/`) send queries to the Yoga handler in-process, with the services and `authenticateRequest` stubbed, and assert on what a client receives.
 - **MCP adapter tests** (`tests/mcp/`) connect a real SDK client to the server over the SDK's in-memory transport, with the services passed in as stubs. One of them fails if a tool's description and its input schema disagree on a limit.
+- **End-to-end tests** (`tests/e2e/`) build the app, serve it on a free port against the test database with `NODE_ENV=test`, and talk to it with `fetch`. Nothing is stubbed.
 - Each database test empties the tables and seeds exactly the rows it needs, with explicit `created_at` values.
 - Every test name states a behaviour in plain words.
 
 ## Architecture: Three-Layer API-First Design
 
 ```
-Page Routes (app/routes/*.tsx) ──fetch()──> API Routes (app/routes/api/v1/*.tsx) ──call──> Services (app/services/*.server.ts) ──query──> PostgreSQL
+                                          ┌─> REST    (app/routes/api/v1/*.tsx)  ─┐
+Page Routes (app/routes/*.tsx) ──fetch()──┤                                       ├──call──> Services (app/services/*.server.ts) ──query──> PostgreSQL
+                                          └─> GraphQL (app/routes/api/graphql.tsx) ┘
 ```
+
+The internal API has two doors onto the same services: REST (`/api/v1/*`) and GraphQL (`/api/graphql`, schema and resolvers in `app/graphql/`). The feed page uses GraphQL; every other page uses REST.
 
 ### Critical Rules
 
-1. **Page routes NEVER import services or query the DB directly.** They call the internal REST API via `fetch()`, forwarding the session cookie.
-2. **API routes (`/api/v1/*`) are the single source of truth** for all data operations. They accept/return JSON, validate with Zod, and delegate to services.
+1. **Page routes NEVER import services or query the DB directly.** They call the internal API via `fetch()` — REST through `app/utils/api.server.ts`, GraphQL through `app/utils/graphql.server.ts` — forwarding the session cookie. A page may import `app/contracts/` (schemas and types, no server code).
+2. **The internal API is the single source of truth** for all data operations: REST (`/api/v1/*`) and GraphQL (`/api/graphql`). Both are thin doors: they validate with Zod (GraphQL with the shared contracts in `app/contracts/`) and delegate to the same services.
 3. **Services are pure functions** — they accept validated plain data (not Request objects) and return typed results. All DB queries live here.
 4. **Loaders and actions are thin** — max ~15 lines. If longer, extract logic into a service function.
 
@@ -105,6 +112,7 @@ All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-base
 - **Framework**: React Router v7 (framework mode)
 - **Language**: TypeScript (strict)
 - **Styling**: Tailwind CSS v4
+- **GraphQL**: GraphQL Yoga (`graphql-yoga`) with `graphql`, schema written as SDL. No client-side GraphQL library: pages send queries from loaders and actions.
 - **Validation**: Zod (shared schemas in `app/utils/validation.ts`)
 - **Database**: PostgreSQL via Neon, `postgres` npm package
 - **Auth**: @node-rs/argon2 for password hashing, `createCookieSessionStorage` for sessions
