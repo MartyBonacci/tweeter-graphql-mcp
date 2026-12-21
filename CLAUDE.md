@@ -86,7 +86,7 @@ All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-base
 - `mcp/tools.ts` builds the server and starts nothing. It takes the services as a parameter. Inputs are the contracts' schemas; every result is parsed with the contract's output schema before it is answered, so no email or profile id leaves.
 - `mcp/server.ts` is the entry point: real services, stdio transport.
 - **The token:** `TWEETER_MCP_TOKEN` holds the token signin returns. It is optional: without a valid one, `post_tweet` is refused with the shared auth message, and the two reads still work. The server never loads the cookie session and needs no `SESSION_SECRET`.
-- **stdout is the protocol.** Nothing the server runs may write to stdout: no `console.log`, logs go to stderr. Start it from a client with `npm run --silent mcp`, so npm's banner stays off stdout.
+- **stdout is the protocol.** Nothing the server runs may write to stdout: no `console.log`, logs go to stderr. The shared database client sends Postgres notices to stderr too (decision D20). Start it from a client with `npm run --silent mcp`, so npm's banner stays off stdout.
 - When stdin closes, the server closes the database pool and exits.
 
 ## Conventions

@@ -42,10 +42,18 @@ export function databaseSslSetting(env: Env): "require" | false {
  * The `transform` option converts between JS camelCase and SQL snake_case
  * automatically, so we write `profile.avatarUrl` in TypeScript but the
  * column is stored as `avatar_url` in PostgreSQL.
+ *
+ * The `onnotice` option writes each Postgres notice (such as a RAISE NOTICE)
+ * to stderr as one line. Left unset, postgres.js prints notices with
+ * `console.log`, on stdout — and the MCP server's stdout carries its protocol
+ * and nothing else. Notices are kept, not discarded (decision D20).
  */
 const sql = postgres(process.env.DATABASE_URL, {
   ssl: databaseSslSetting(process.env),
   transform: postgres.camel,
+  onnotice: (notice) => {
+    console.error(`Postgres notice (${notice.severity}): ${notice.message}`);
+  },
 });
 
 export { sql };
