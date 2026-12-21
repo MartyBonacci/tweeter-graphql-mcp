@@ -83,7 +83,7 @@ This ensures the internal API is exercised and proven by the web app itself befo
 - **Services own the logic** — Validation, DB queries, and business rules live in the service layer. REST routes, GraphQL resolvers and MCP tools call service functions. Page routes call REST or GraphQL.
 - **Functional programming only** — No classes or OOP patterns. Pure functions, composition, and immutable data transformations.
 - **Programmatic routes** — All routes defined in `app/routes.ts`, in one array checked with `satisfies RouteConfig`. NOT file-based routing.
-- **Zod validation everywhere** — Frontend: Zod schemas for form validation (UX). Backend: Zod schemas in API routes for request validation (security). Shared schemas where possible.
+- **Zod validation at the API.** Pages pass form fields on unchecked; REST checks every JSON body it reads, and GraphQL and MCP check every argument against the shared contracts.
 - **Server-first data flow** — React Router v7 loaders for data fetching (no useEffect for data). React Router v7 actions for mutations (no client-side fetch for writes). Progressive enhancement — forms work without JavaScript.
 - **Type safety end-to-end** — TypeScript strict mode. Zod-inferred types (`z.infer<typeof schema>`) over manual interfaces. No `any` types.
 
