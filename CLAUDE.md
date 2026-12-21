@@ -50,7 +50,7 @@ tests/
 - **Contract tests** (`tests/db/contracts.test.ts`) call each real service and parse the result with its schema from `app/contracts/`. If a service changes its output shape, they fail.
 - **Adapter tests** (`tests/graphql/`) send queries to the Yoga handler in-process, with the services and `authenticateRequest` stubbed, and assert on what a client receives.
 - **MCP adapter tests** (`tests/mcp/`) connect a real SDK client to the server over the SDK's in-memory transport, with the services passed in as stubs. One of them fails if a tool's description and its input schema disagree on a limit.
-- **End-to-end tests** (`tests/e2e/`) build the app, serve it on a free port against the test database with `NODE_ENV=test`, and talk to it with `fetch`. Nothing is stubbed.
+- **End-to-end tests** (`tests/e2e/`) run against the test database, and nothing is stubbed. The GraphQL and parity tests build the app, serve it on a free port with `NODE_ENV=test`, and talk to it with `fetch`. The MCP test starts the MCP server as a child process and talks to it over stdio with the SDK's real client.
 - Each database test empties the tables and seeds exactly the rows it needs, with explicit `created_at` values.
 - Every test name states a behaviour in plain words.
 
@@ -62,7 +62,7 @@ Page Routes (app/routes/*.tsx) ──fetch()──┤                           
                                           └─> GraphQL (app/routes/api/graphql.tsx) ┘
 ```
 
-The internal API has two doors onto the same services: REST (`/api/v1/*`) and GraphQL (`/api/graphql`, schema and resolvers in `app/graphql/`). The feed page uses GraphQL; every other page uses REST.
+A page has two doors it may call, both over `fetch()`: REST (`/api/v1/*`) and GraphQL (`/api/graphql`, schema and resolvers in `app/graphql/`). The feed page uses GraphQL; every other page uses REST. The services have three front doors: REST, GraphQL and the MCP server (see "MCP Server" below). MCP is for AI clients, never for pages.
 
 ### Critical Rules
 
@@ -83,7 +83,7 @@ export default function Component({ loaderData }: Route.ComponentProps) { ... }
 
 ### Programmatic Routes
 
-All routes are defined in `app/routes.ts` using `RouteConfig[]`. **NOT file-based routing.**
+All routes are defined in `app/routes.ts`, in one array checked with `satisfies RouteConfig`. **NOT file-based routing.**
 
 ## MCP Server
 

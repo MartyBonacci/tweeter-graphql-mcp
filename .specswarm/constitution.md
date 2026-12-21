@@ -27,7 +27,7 @@ React Router v7 loaders for data fetching, actions for mutations. No `useEffect`
 
 ## Architecture Rules
 
-- All routes defined programmatically in `app/routes.ts` using `RouteConfig[]` — NOT file-based routing
+- All routes defined programmatically in `app/routes.ts`, in one array checked with `satisfies RouteConfig` — NOT file-based routing
 - Route types imported from auto-generated `+types` directory
 - Raw parameterized SQL only — no ORMs
 - Dual auth: cookie sessions (web) + bearer tokens (mobile), both resolve to same user profile

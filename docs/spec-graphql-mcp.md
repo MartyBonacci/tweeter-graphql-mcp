@@ -322,6 +322,31 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Ruling, in Marty's words (2026-12-20):** "I will merge PR 2 first, then you update PR 3 against main and record each conflict in its description. Before I merge PR 2 I need the before-and-after screenshots of the feed page."
 - **What it means:** GraphQL merges first. The MCP branch then takes in `main`, and its pull request description lists every file that conflicted and how each conflict was settled, as "Pull requests" above requires.
 
+#### D22. PR 4: what the README's production note names, and two fixes to CLAUDE.md
+
+- **Ruling, in Marty's words (2026-12-21):** "Start PR 4, the README. Fix the two CLAUDE.md notes there." "In the honest production note, name these three, in this order: 1. The bearer token is the profile id (D12). Never deployed as it stands. 2. The GraphQL feed is public while the REST feed requires sign-in (D1). 3. The feed has no limit input, fixed at 50 (D16)."
+- **What it means:** the README's note on scope opens with those three, in that order. After them come the items earlier decisions and "README additions" already require: REST's public profile endpoint still returns each user's email (D3), and rate limits, pagination and monitoring.
+- **The two CLAUDE.md notes** came from the reviewer of the integration run. The end-to-end paragraph described only the tests that build the app and use `fetch`, though the MCP test over stdio sits in the same folder. And "The internal API has two doors" stood near an MCP section that calls itself a front door too. Pages have two doors to call, REST and GraphQL; the services have three, with MCP.
+- **Mentor's note, not Marty's words:** PR 4 also corrects every README statement that this work made false, such as the feed page's loader shown calling REST. A claim that was already wrong before this work is corrected only where it contradicts a new section (the feed is called "paginated"). The rest are listed for Marty and left alone.
+
+#### D23. Three more changes to PR 4: who built it, where it started, and three stale README items
+
+- **Ruling, in Marty's words (2026-12-21):** "D-6: yes. In "How this was built", add: "The mentor, the builders and the reviewer were Claude Code sessions. Marty Bonacci made each ruling recorded under Decisions, set up branch protection, and reviewed and merged each pull request.""
+- **Ruling, in Marty's words (2026-12-21):** "At the top of "How this was built", add: "This repo starts from tweeter-abq-2 (https://github.com/MartyBonacci/tweeter-abq-2), built live at the first Claude Code ABQ meetup. The GraphQL API, the MCP server, the contracts, the tests and CI were added here.""
+- **Ruling, in Marty's words (2026-12-21):** "Fix the three stale items you left alone: remove Flowbite and Remix hook forms from the tech stack, make the Programmatic Routes sample match app/routes.ts, and correct the project tree (uploadAvatar is in utils/cloudinary.server.ts; add getUserById and getTweetsByUser)." "Check every changed sentence against the code".
+- **What it means:** both sentences go into the README word for word. The three items D22 had left alone are now corrected. This replaces the "Left alone" line under the mentor's defaults.
+- **Checked before the builder started:** `tweeter-abq-2` is a public repository, and this repo's history contains its commits up to `294a88f`. Pull requests 1, 2 and 3 were each merged by Marty's account. The ruleset `protect-main` is active. Neither Flowbite nor a hook-forms package is in `package.json`.
+- **Mentor's note, not Marty's words:** once the sample shows the real `app/routes.ts`, three sentences of the README that say `RouteConfig[]` contradict it, because the file says `satisfies RouteConfig`. They are corrected in the README by the rule of D22. `CLAUDE.md` and the `.specswarm` files make the same claims about `RouteConfig[]`, Flowbite and Remix Hook Forms. Those are left as they are, for Marty to decide.
+
+#### D24. The last change to PR 4
+
+- **Ruling, in Marty's words (2026-12-21):** "D-8: fix it. Replace the line with: "Zod validation at the API. Pages pass form fields on unchecked; REST checks every JSON body it reads, and GraphQL and MCP check every argument against the shared contracts.""
+- **Ruling, in Marty's words (2026-12-21):** "D-7: fix the same stale claims in CLAUDE.md and the .specswarm files (RouteConfig[], Flowbite, Remix Hook Forms)."
+- **Ruling, in Marty's words (2026-12-21):** "Wording gap: after my "who built it" sentence, add: "The mentor wrote each builder's brief and checked its work. A separate reviewer session read each diff without having seen it written.""
+- **Ruling, in Marty's words (2026-12-21):** "This is the last change to PR 4. Anything else you find, list it and leave it."
+- **Checked before the builder started:** no page or component imports the Zod schemas in `app/utils/validation.ts`; pages pass form fields to the API as they are. The four REST routes that read a JSON body each check it with Zod.
+- **One clause was not yet true, and the mentor made it true:** "A separate reviewer session read each diff". The reviewer had read the diff of every builder run but one. On 2026-12-20 the login expired during the first GraphQL run, and its reviewer could not start. That diff (`8f7abc2..54a4afa`: the endpoint, the schema check, the end-to-end and parity tests) merged with PR 2 on the mentor's reading and on CI. On 2026-12-21 the mentor ran the dispatcher's own prepared review on it. The reviewer found no defect in the resolvers, the error masking, the output parsing or the schema. It raised one low point, which is listed for Marty and left alone: the GraphQL endpoint sets no CORS option of its own.
+
 ### Mentor's technical defaults
 
 Marty has not ruled on these. They were listed in the review. He can overturn any of them.
@@ -343,4 +368,4 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **Trees:** every builder works in a worktree, the foundation builder too, with an `.env` that holds local URLs only. No builder works in the main tree, whose `.env` reaches Neon.
 - **CI:** Node 24.
 - **This file:** it is committed, with these decisions, as the first commit of PR 1.
-- **Left alone:** README claims that predate this work and that the code does not match (`validateToken`, Flowbite, Remix Hook Forms, a paginated feed).
+- **Left alone:** nothing that D22 to D24 named. What the last run found beyond them is listed in pull request 4's description, as Marty asked.
