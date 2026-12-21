@@ -82,7 +82,7 @@ This ensures the internal API is exercised and proven by the web app itself befo
 - **Loaders and actions are thin** — They forward the session cookie, call the API, and return/redirect. Max ~15 lines per handler. No direct DB access in page routes.
 - **Services own the logic** — Validation, DB queries, and business rules live in the service layer. REST routes, GraphQL resolvers and MCP tools call service functions. Page routes call REST or GraphQL.
 - **Functional programming only** — No classes or OOP patterns. Pure functions, composition, and immutable data transformations.
-- **Programmatic routes** — All routes defined in `app/routes.ts` using `RouteConfig[]`. NOT file-based routing.
+- **Programmatic routes** — All routes defined in `app/routes.ts`, in one array checked with `satisfies RouteConfig`. NOT file-based routing.
 - **Zod validation everywhere** — Frontend: Zod schemas for form validation (UX). Backend: Zod schemas in API routes for request validation (security). Shared schemas where possible.
 - **Server-first data flow** — React Router v7 loaders for data fetching (no useEffect for data). React Router v7 actions for mutations (no client-side fetch for writes). Progressive enhancement — forms work without JavaScript.
 - **Type safety end-to-end** — TypeScript strict mode. Zod-inferred types (`z.infer<typeof schema>`) over manual interfaces. No `any` types.
@@ -91,7 +91,7 @@ This ensures the internal API is exercised and proven by the web app itself befo
 
 ```
 app/
-├── routes.ts                  # Programmatic route config (RouteConfig[])
+├── routes.ts                  # Programmatic route config (satisfies RouteConfig)
 ├── root.tsx                   # Root layout, navbar, loads optional user
 ├── routes/
 │   ├── api/
@@ -292,7 +292,7 @@ Each tool's description, written for a model to read, is in `mcp/descriptions.ts
 
 ### Frontend
 - React Router v7 (framework mode using loaders and actions)
-- Programmatic routes (`app/routes.ts` with `RouteConfig[]` — NOT file-based)
+- Programmatic routes (`app/routes.ts` with `satisfies RouteConfig` — NOT file-based)
 - TypeScript (strict mode)
 - Functional programming patterns (not OOP)
 - Tailwind CSS v4
@@ -374,30 +374,46 @@ Tests read `TEST_DATABASE_URL` only, from the environment or `.env.test`, never 
 
 ## Programmatic Routes
 
+The whole of `app/routes.ts`:
+
 ```typescript
-// app/routes.ts
-const routes: RouteConfig[] = [
-  // Public pages
-  { path: '/', component: Landing },
-  { path: '/signup', component: Signup },
-  { path: '/signin', component: Signin },
+import { type RouteConfig, route, index } from "@react-router/dev/routes";
 
-  // Authenticated pages
-  { path: '/feed', component: Feed },
-  { path: '/profile/:username', component: Profile },
+/**
+ * Programmatic route configuration.
+ *
+ * All routes are defined here explicitly — NOT using file-based routing.
+ * This gives us full control over URL patterns and route-to-file mapping.
+ *
+ * Route types are auto-generated into the +types directory. Run
+ * `npx react-router typegen` after modifying this file.
+ */
+export default [
+  // ── Public pages ────────────────────────────────────────────
+  index("routes/landing.tsx"),
+  route("signup", "routes/signup.tsx"),
+  route("signin", "routes/signin.tsx"),
 
-  // API v1 resource routes (JSON, no component)
-  { path: '/api/v1/auth/signup', file: '...' },
-  { path: '/api/v1/auth/signin', file: '...' },
-  { path: '/api/v1/auth/signout', file: '...' },
-  { path: '/api/v1/tweets', file: '...' },
-  { path: '/api/v1/tweets/:id', file: '...' },
-  { path: '/api/v1/tweets/:id/like', file: '...' },
-  { path: '/api/v1/profiles/:username', file: '...' },
+  // ── Authenticated pages ────────────────────────────────────
+  route("feed", "routes/feed.tsx"),
+  route("profile/:username", "routes/profile.$username.tsx"),
 
-  // GraphQL resource route (JSON, no component)
-  { path: '/api/graphql', file: '...' },
-];
+  // ── API v1: Auth ───────────────────────────────────────────
+  route("api/v1/auth/signup", "routes/api/v1/auth.signup.tsx"),
+  route("api/v1/auth/signin", "routes/api/v1/auth.signin.tsx"),
+  route("api/v1/auth/signout", "routes/api/v1/auth.signout.tsx"),
+
+  // ── API v1: Tweets ─────────────────────────────────────────
+  route("api/v1/tweets", "routes/api/v1/tweets.tsx"),
+  route("api/v1/tweets/:id", "routes/api/v1/tweets.$id.tsx"),
+  route("api/v1/tweets/:id/like", "routes/api/v1/tweets.$id.like.tsx"),
+
+  // ── API v1: Profiles ───────────────────────────────────────
+  route("api/v1/profiles/:username", "routes/api/v1/profiles.$username.tsx"),
+
+  // ── GraphQL: one endpoint onto the same services ───────────
+  route("api/graphql", "routes/api/graphql.tsx"),
+] satisfies RouteConfig;
 ```
 
 ## Route Types Pattern
