@@ -440,6 +440,7 @@ Tweeter is a small demonstration of one set of services behind three front doors
 5. **No rate limits.** Nothing limits how often a client signs in, signs up, posts or reads, at any door.
 6. **No pagination.** The feed and a user's tweets stop at the newest 50, and no door can ask for the next page.
 7. **No monitoring.** Unexpected errors are written to the server's log and nowhere else. There are no metrics, alerts or tracing.
+8. **The GraphQL endpoint uses the library's default CORS, which echoes any origin and allows credentials.** The session cookie is SameSite=Lax, which blocks the cross-site case today. Production would allow named origins only.
 
 ## How this was built
 
