@@ -283,7 +283,7 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **GraphQL server:** GraphQL Yoga 6 with `graphql` 17. The schema is written as SDL, and a test checks its fields against the contracts. The built-in explorer is on in development only.
 - **MCP SDK:** `@modelcontextprotocol/sdk` 1.x over stdio. Zod does not change. Measured: installing the SDK (1.32.3) leaves `package.json` at `zod ^3.24.1` and the lockfile at 3.25.76, with one copy of Zod in the tree. The SDK accepts the app's own schemas as tool input schemas.
 - **`profile`:** returns the profile only, without tweets, and null when no such user exists. `get_profile` says so in plain words.
-- **`postTweet`:** returns the created tweet as the service returns it (`id`, `profileId`, `content`, `createdAt`), the shape `openapi.yaml` calls `NewTweet`.
+- **`postTweet`:** returns the created tweet as `id`, `content`, `createdAt`. That is the shape `openapi.yaml` calls `NewTweet`, without `profileId` (D10).
 - **Dates:** `createdAt` is an ISO 8601 string in both doors.
 - **The 140 rule:** `tweetSchema` in `app/utils/validation.ts`, reused as `PostTweetInput`. It counts JavaScript string length. Measured: 71 emoji have length 142 and are refused, while Postgres counts 71. This is not changed.
 - **"The same message":** the schema's own sentence, "Tweet must be 140 characters or less", appears word for word in the error from both doors. Measured with SDK 1.32.3: a 141-character tool call is refused with that sentence inside the error text.
