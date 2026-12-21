@@ -1,0 +1,300 @@
+# Spec: Add a GraphQL API and an MCP server to Tweeter
+
+Repo: `MartyBonacci/tweeter-graphql-mcp` (public copy of `tweeter-abq-2`, history preserved)
+Delivery: four pull requests, CI green before each merge
+
+## Stopping rule
+
+There is no time limit. Work until every item under "Done when" is checked. If something blocks progress, stop and say exactly what is blocking and what decision is needed. Do not stop because a session has run long, and do not mark an item done that has not been verified.
+
+## Before writing code
+
+Read `CLAUDE.md`, `README.md`, `openapi.yaml`, everything under `app/services/`, and this spec. Then report, without changing any files:
+
+1. What is being built, in your own words.
+2. Open questions and anything in this spec that conflicts with the codebase.
+3. Assumptions you would otherwise make silently, such as which GraphQL library and how the MCP server identifies its user.
+4. Risks, and the files each work stream will touch, including where two streams touch the same file.
+5. A plan that follows the build order below.
+
+Wait for answers. Record each decision in a "Decisions" section at the end of this file before starting.
+
+## Build order
+
+1. **Foundation (one branch, PR 1):** shared contracts, Vitest setup, test database setup, lint, and the CI workflow. Merge first. Everything else depends on it.
+2. **Two parallel streams, each in its own git worktree and branch, built by separate builders:**
+   - **Stream A (PR 2):** GraphQL endpoint, the feed page on GraphQL, parity test, GraphQL end-to-end test.
+   - **Stream B (PR 3):** MCP server, adapter tests, MCP end-to-end test.
+3. **Integration:** merge one stream, bring the other up to date with main, resolve any conflicts, confirm CI is green, then merge it.
+4. **Finish (PR 4):** README sections in a small docs pull request, then the hand checks under "Done when".
+
+A stream changes only the files it owns. Shared files such as `package.json`, the lockfile, and `README.md` are where conflicts are expected. Resolve them in the integration step, not by one stream overwriting the other.
+
+## Why this shape
+
+Tweeter already has a service layer of pure functions in `app/services/*.server.ts`, with a REST API in front of it. This work adds two more front doors to the same services without changing them:
+
+- A GraphQL API, for web and mobile clients.
+- An MCP server, so Claude Code or any MCP client can use Tweeter as tools.
+
+> **Changed by D2 (2026-12-20):** one service query is fixed in PR 1, so that `isLiked` is `false` and never null. It is the only change to a service. See "Decisions".
+
+The services are the core. REST, GraphQL, and MCP are thin adapters. No business logic is copied into an adapter.
+
+## Goals
+
+1. A GraphQL endpoint that reads the feed and a profile and posts a tweet.
+2. An MCP server that exposes the same three operations as tools.
+3. Tests that fail if a service changes its output shape in a way that would break an adapter.
+4. CI that runs typecheck, lint, and tests on every pull request.
+5. A README section that explains the architecture and how to connect the MCP server to Claude Code.
+
+## Non-goals
+
+- No changes to existing service function behavior or to the REST API.
+  - **Exception, D2 (2026-12-20):** the `isLiked` fix. `getFeed` and `getTweetsByUser` return `false` where they returned null, and REST therefore does too. See "Decisions".
+- No rewrite of the front end. Exactly one page moves to GraphQL (see "One page on GraphQL"). Every other page stays on REST.
+- No subscriptions, pagination redesign, or rate limiting.
+- No deployment changes required. Local is enough. Deploying to tweeter.dev is optional.
+
+## Operations to expose
+
+| Operation | Service it calls | GraphQL | MCP tool | Auth |
+|---|---|---|---|---|
+| Read the feed | tweets service | `query feed` | `get_feed` | None |
+| Read a profile | profiles service | `query profile(username)` | `get_profile` | None |
+| Post a tweet | tweets service | `mutation postTweet(content)` | `post_tweet` | Required |
+
+> **Added by D1 (2026-12-20):** GraphQL also has a read-only `viewer` query that returns the signed-in user, or null. It has no MCP tool. `feed` still needs no auth, and when the request is signed in, `isLiked` is computed for that user. See "Decisions".
+
+Keep the 140-character rule enforced in one place: the existing Zod schema or service. Adapters do not re-implement it.
+
+## Shared contracts
+
+Create one module, for example `app/contracts/`, that exports a Zod schema for each operation's input and output:
+
+- `FeedOutput`, `ProfileInput`, `ProfileOutput`, `PostTweetInput`, `PostTweetOutput`
+
+Rules:
+
+- Reuse existing Zod schemas where they exist. Do not duplicate them.
+- Both adapters import these schemas. GraphQL types and MCP tool input schemas are derived from them or checked against them.
+- Every adapter response is parsed through the output schema before it is returned.
+
+## GraphQL API
+
+- One endpoint, for example `/api/graphql`, implemented as a React Router resource route.
+- Use a well-maintained GraphQL server library that runs inside a standard Request/Response handler. Check its current documentation before writing code.
+- Resolvers call service functions directly. No SQL in resolvers.
+- Auth: reuse the existing helper that checks the bearer token first and then the cookie session. `postTweet` returns a clear auth error when there is no valid user.
+- Errors: validation failures return a readable message and never leak stack traces or SQL.
+
+## One page on GraphQL
+
+Move the feed page, and only the feed page, to the GraphQL API. This shows the full path a user takes: page, GraphQL, service, database.
+
+- The feed page's loader gets its tweets from the `feed` query.
+  - **Added by D1 (2026-12-20):** the same request also asks for `viewer`, and the loader redirects to `/signin` when it is null.
+- The post-tweet form on that page uses the `postTweet` mutation.
+- Keep it in the React Router loader and action. Do not add a client-side GraphQL library.
+- The REST endpoints stay in place and keep working. Profiles, likes, and auth pages are untouched.
+- The page looks and behaves the same as before.
+- Turn on the GraphQL server's built-in browser explorer in development so queries can be tried by hand.
+
+Add one **parity test:** the REST feed endpoint and the GraphQL `feed` query return the same tweets in the same order for the same database state. This proves the page moved without changing behavior, and it is the pattern for moving the next page.
+
+## MCP server
+
+- A separate entry point in the repo, for example `mcp/server.ts`, run with a package script such as `npm run mcp`.
+- Use the official MCP TypeScript SDK. Check its current documentation before writing code, since the API has changed over time.
+- Transport: stdio, so Claude Code can launch it locally.
+- Three tools: `get_feed`, `get_profile`, `post_tweet`. Each has a description written for a model to read and an input schema from the shared contracts.
+- Tools call the service layer directly, using `DATABASE_URL` from the environment.
+- `post_tweet` acts as one user, identified by a token or user id supplied in an environment variable. Document it in `.env.example`. Never commit a real value.
+- Tool results are plain text or JSON a model can read, parsed through the output schema first.
+
+## Tests
+
+Add Vitest. All of these are automated: they run with one command locally and on every pull request in CI. Four kinds of test, each small:
+
+1. **Unit tests** for the shared contract schemas: valid input passes, a 141-character tweet fails.
+2. **Adapter tests:** call each GraphQL resolver and each MCP tool handler with the service function replaced by a stub, and assert the result matches the output schema.
+3. **Contract tests:** call each real service function against a test database, parse the result with the output schema, and fail if the shape has drifted. These are the tests that catch a core change before it breaks an adapter.
+4. **End-to-end tests,** one per front door, with nothing stubbed:
+   - GraphQL: send a real HTTP request to the running endpoint against the test database. One query that returns the feed, one unauthenticated mutation that is refused.
+   - MCP: start the server as a child process, connect to it with an MCP client over stdio, list the tools, and call `get_feed`.
+   These catch wiring mistakes the other tests cannot see, such as a route that was never registered or a server that fails to start.
+
+Optional, about ten minutes: one **property-based test** with fast-check on the tweet length rule. Any string of 1 to 140 characters is accepted, and any longer string is rejected.
+
+Keep the suite small and readable: roughly 15 to 25 tests in total. Every test name states a behavior in plain words. A demo with hundreds of generated tests is harder to trust, not easier.
+
+Verify the tests can fail: break one service return value on purpose, confirm a contract test fails, then restore it. Record that check in the pull request description.
+
+Out of scope: browser tests with Playwright and mutation testing.
+
+## CI
+
+Add a GitHub Actions workflow that runs on pull requests and on pushes to main:
+
+- install
+- typecheck
+- lint, if a lint script exists, otherwise add a minimal ESLint setup
+- unit and adapter tests
+- contract tests and end-to-end tests against a Postgres service container, with the migration applied
+
+## Pull requests
+
+- Branches: `feature/contracts-and-ci`, `feature/graphql`, `feature/mcp-server`, `feature/readme-docs`.
+- Each pull request is small enough to review in ten minutes and has a description covering: what was added, how to try it, and what was verified.
+- PR 1's description includes the result of the deliberate-break check once contract tests exist. If they land in a later PR, record it there.
+- The second stream to merge records in its description which files conflicted with main and how each conflict was resolved.
+- Main is protected: a pull request merges only after CI passes.
+
+## README additions
+
+- A short architecture section with a diagram in text: services at the center, REST, GraphQL, and MCP around them.
+- How to run a GraphQL query with curl.
+- How to add the MCP server to Claude Code, and three example prompts to try.
+- An honest note on scope: a small demonstration, with what would be needed for production (auth per user, rate limits, pagination, monitoring).
+- A short "How this was built" section: spec first, a review of the spec before any code, a shared foundation, two streams built in parallel in separate git worktrees, and integration through pull requests with CI as the gate.
+
+## Done when
+
+- [ ] A curl GraphQL query returns the feed.
+- [ ] An authenticated GraphQL mutation posts a tweet, and an unauthenticated one is refused.
+- [ ] The feed page loads and posts through GraphQL, and looks the same as before.
+- [ ] The parity test passes: REST and GraphQL return the same feed.
+- [ ] Claude Code, connected to the MCP server, can show the latest tweets and post one.
+- [ ] A 141-character tweet is rejected through both GraphQL and MCP with the same message.
+- [ ] Breaking a service's output shape fails a contract test.
+- [ ] The two end-to-end tests pass: a real HTTP GraphQL request, and a real MCP client calling a tool.
+- [ ] CI is green on every pull request.
+
+## Decisions
+
+Record each decision from the pre-build review here, with the date and the reason.
+
+Where a decision below differs from the text above, the decision governs. The body lines that D1 and D2 change are annotated in place, as Marty asked on 2026-12-20.
+
+### Pre-build review, 2026-12-20
+
+The review read `CLAUDE.md`, `README.md`, `openapi.yaml`, everything under `app/`, the migration and `.specswarm/`. It changed no file in the repo. Every line marked "Measured" was checked that day on a scratch copy of `main` at `aacfe78` and a throwaway Postgres 18.
+
+Baseline, measured: `npm ci`, `npm run typecheck` and `npm run build` all pass on `main`. The migration applies to a plain Postgres 18. It cannot be run twice: the second run fails because the tables exist.
+
+### Rulings by Marty
+
+Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quoted.
+
+#### D1. The feed is public, and GraphQL gains a `viewer` query
+
+- **Ruling:** Marty chose "Public feed + viewer query".
+- **What it means:** `feed` answers anyone. When the request carries a valid cookie or bearer token, `isLiked` reflects that user. A read-only `viewer` query returns the signed-in user, or null. The feed page's loader asks for `viewer` and `feed` in one GraphQL request and redirects to `/signin` when `viewer` is null. `viewer` is GraphQL only, with no MCP tool. It is a fourth GraphQL field beside the three in "Operations to expose".
+- **Reason:** the spec says the feed needs no auth, but `getFeed` takes a user id, REST refuses the feed without sign-in, and the page needs the signed-in user for the redirect, the Delete button and the like state.
+
+#### D2. Fix the `isLiked` query in the service
+
+- **Ruling:** Marty chose "Fix the query".
+- **What it means:** `getFeed` and `getTweetsByUser` return `false` for `isLiked`, never null. It is a one-line change in each query and its own commit in PR 1. The contract says boolean, and GraphQL says `Boolean!`. This is a deliberate exception to the non-goal "No changes to existing service function behavior or to the REST API": REST now returns `false` where it returned `null`.
+- **Reason:** Measured: both queries return NULL for every tweet that has no likes, while `TweetRecord` and `openapi.yaml` say boolean. A strict contract test fails on it. The page treats null and false alike, so nothing visible changes.
+- **Added by Marty, 2026-12-20:** "Add a regression test with the isLiked fix." The tests go in the same commit as the fix, and they are seen to fail before it.
+
+#### D3. No email through the new doors
+
+- **Ruling:** Marty chose "Leave email out".
+- **What it means:** `ProfileOutput` is `username`, `bio`, `avatarUrl`, `createdAt` (D10 removed `id` the same day). The service still returns email, and the contract drops it. REST is not changed and still serves email on its public profile endpoint. The README's production note says so.
+- **Reason:** `profile` and `get_profile` need no auth, so anything in the contract is readable by anyone.
+
+#### D4. The MCP server identifies its user by a token, and the token is optional
+
+- **Ruling:** Marty chose "Token, optional".
+- **What it means:** `TWEETER_MCP_TOKEN` holds the token that signin returns, the same value REST and GraphQL accept as a bearer token. Today that is the profile id. It is checked when `post_tweet` is called. When it is missing or unknown, `post_tweet` answers with the same auth error message as GraphQL's `postTweet`. `get_feed` and `get_profile` work without it. When it is set and valid, `get_feed` computes `isLiked` for that user. PR 1 adds one small export so a process can check a token without loading the cookie-session module, which needs `SESSION_SECRET`. `.env.example` documents the variable with a placeholder.
+- **Reason:** one way to say who the user is across all three doors. When tokens become real, the MCP server follows without a change of its own.
+
+#### D5. Database SSL: an opt-out variable, with a guard
+
+- **Ruling, in Marty's words:** "option 1, the opt-out variable." His reasons: "It fails safe. Encryption stays on unless someone deliberately turns it off." "Production does not change. Only test and CI environments set the variable." "It is the smallest change. One condition in one file."
+- **Two additions, in Marty's words:**
+  - "Guard the variable. Have the app refuse to start if DATABASE_SSL=disable is set while NODE_ENV is production. Then the test setting can never weaken a real deployment."
+  - "Keep tests away from your Neon database. Tests that reset data should read a separate test URL, and the test setup should refuse to run unless that URL points at a local or CI database. Your new Neon database is for running the app by hand."
+- **What it means:** in `app/utils/db.server.ts`, `ssl` stays `"require"` unless `DATABASE_SSL=disable`. With `DATABASE_SSL=disable` and `NODE_ENV=production`, the app throws at startup. Tests read their own variable for the test database, never `DATABASE_URL` from `.env`, and the setup stops before any reset unless the host is local.
+- **Reason:** Measured: with `ssl: "require"` hard-coded, the app cannot connect to a local Postgres, and `?sslmode=disable` in the URL does not override it. Contract and end-to-end tests need a local database, and so does CI.
+- **Mentor's note, not Marty's words:** Measured: `react-router-serve` sets `NODE_ENV` to `production` when it is unset. An end-to-end test that starts the built app against the test database must set `NODE_ENV=test` itself. Otherwise the guard stops the server, as it should.
+
+#### D6. Four pull requests, and rule files travel with the code
+
+- **Ruling, in Marty's words:** "Rule files change in the same pull request as the code that depends on the change. PR 2 moves the feed page to GraphQL, so PR 2 also updates the "pages call REST only" rule in CLAUDE.md and the matching .specswarm rule files. The README sections go in a fourth small docs pull request after integration. Update the spec to say four pull requests and record this in Decisions."
+- **What it means:** the spec's Delivery line, Build order step 4 and branch list now say four. PR 4 is `feature/readme-docs`: the README sections, after integration. Streams do not touch `README.md`.
+- **Reason:** the spec said "three pull requests" and also put the README step after both streams were merged. The older rule files (`CLAUDE.md`, `.specswarm/constitution.md`, `.specswarm/quality-standards.md`) say that every page calls REST only.
+- **Mentor's reading, not Marty's words:** by the same rule, PR 1 updates the rule files for what it adds (test, lint and CI commands and tools) and PR 3 for the MCP server. `CLAUDE.md` and `.specswarm/tech-stack.md` are then shared files. A conflict there is settled at integration, like `package.json`.
+
+#### D7. Hand checks use a local Docker database
+
+- **Ruling:** Marty chose "Local Docker database".
+- **What it means:** the hand checks under "Done when" run against a local database, with a demo user signed up through the REST API. The Neon database in `.env` is never used by the mentor or by a builder. Marty uses it when he runs the app by hand.
+- **Reason:** the hand checks post real tweets, and `.env` points at Neon.
+
+#### D8. Marty sets branch protection himself
+
+- **Ruling:** Marty chose "You set it yourself".
+- **What it means:** once PR 1's CI has run, the mentor tells Marty the exact name of the check. Marty sets the protection in GitHub's settings before he merges PR 1.
+- **Reason:** Measured: `main` has no protection and no rulesets. It is a repository setting, outside the code.
+
+#### D9. Marty writes the three MCP tool descriptions
+
+- **Ruling, in Marty's words (2026-12-20):** "Leave the three MCP tool descriptions open for me to write."
+- **What it means:** the MCP stream builds `get_feed`, `get_profile` and `post_tweet` with a clearly marked placeholder where each description goes. The builder does not write the descriptions.
+- **Reason:** the spec asks for "a description written for a model to read". The wording decides when and how a model reaches for each tool.
+- **Mentor's note, not Marty's words:** PR 3 is not ready to merge while a placeholder remains. Marty gives the words and a builder commits them, or he edits the file himself.
+
+#### D10. The new doors show usernames, not profile ids
+
+- **Ruling, in Marty's words (2026-12-20):** "Before the contracts freeze, can the feed, profile, and viewer outputs drop profile ids and use usernames? If nothing on the feed page needs the id, remove it."
+- **What it means:** `FeedOutput` has no `profileId`, and `ProfileOutput` and `ViewerOutput` have no `id`. A tweet keeps its own `id`. This changes the field lists in D3 above and in R1 of the contracts.
+- **Added by Marty, 2026-12-20:** "drop profileId from PostTweetOutput too, unless something needs it, and assert its absence like the others. Then no output of the new contracts carries a profile id." Nothing needs it: the feed page's action only redirects after posting. `PostTweetOutput` is `id`, `content`, `createdAt`.
+- **Reason:** Measured: no page uses a profile id. The feed page, the profile page and `TweetCard` use the tweet's `id` and the author's `username` only. A bearer token is the profile id (see D12), so a profile id in a public answer is a credential.
+
+#### D11. The two shared messages stay as written
+
+- **Ruling, in Marty's words (2026-12-20):** "keep both messages."
+- **What it means:** "You must be signed in to post a tweet." and "Something went wrong. Please try again." Both doors say them word for word.
+
+#### D12. The token weakness is accepted for the demo only
+
+- **Ruling, in Marty's words (2026-12-20):** "accepted for the demo, never deployed as it stands."
+- **What it means:** the bearer token is the profile id. REST still returns profile ids, so anyone who can read them can post as that user. This work does not fix it. The README's production note in PR 4 says so plainly, and nothing from this work is deployed until tokens are real.
+- **Reason:** it was true of REST before this work, and fixing it is outside the spec.
+
+#### D13. The quality standards follow the spec
+
+- **Ruling, in Marty's words (2026-12-20):** "replace those lines with the spec's standards, with a dated note, in PR 1."
+- **What it means:** in `.specswarm/quality-standards.md`, the 90% coverage lines and the Playwright line give way to what this spec says under "Tests": a small suite of about 15 to 25 tests in Vitest, four kinds of test, end-to-end over HTTP and MCP stdio, no browser tests and no coverage gate. A dated note says when and why.
+
+#### D14. PR 1 also proves REST auth with a test, and main is protected
+
+- **Ruling, in Marty's words (2026-12-20):** "add an automated test that REST returns 200 with a valid token and 401 with a wrong or missing one." "Main is now protected: a pull request and the ci check are required, and branches must be up to date before merging."
+- **What it means:** one more test in PR 1. D8 is done: Marty set the protection himself. A branch must contain the tip of `main` before it can merge.
+
+### Mentor's technical defaults
+
+Marty has not ruled on these. They were listed in the review. He can overturn any of them.
+
+- **GraphQL server:** GraphQL Yoga 6 with `graphql` 17. The schema is written as SDL, and a test checks its fields against the contracts. The built-in explorer is on in development only.
+- **MCP SDK:** `@modelcontextprotocol/sdk` 1.x over stdio. Zod does not change. Measured: installing the SDK (1.32.3) leaves `package.json` at `zod ^3.24.1` and the lockfile at 3.25.76, with one copy of Zod in the tree. The SDK accepts the app's own schemas as tool input schemas.
+- **`profile`:** returns the profile only, without tweets, and null when no such user exists. `get_profile` says so in plain words.
+- **`postTweet`:** returns the created tweet as `id`, `content`, `createdAt`. That is the shape `openapi.yaml` calls `NewTweet`, without `profileId` (D10).
+- **Dates:** `createdAt` is an ISO 8601 string in both doors.
+- **The 140 rule:** `tweetSchema` in `app/utils/validation.ts`, reused as `PostTweetInput`. It counts JavaScript string length. Measured: 71 emoji have length 142 and are refused, while Postgres counts 71. This is not changed.
+- **"The same message":** the schema's own sentence, "Tweet must be 140 characters or less", appears word for word in the error from both doors. Measured with SDK 1.32.3: a 141-character tool call is refused with that sentence inside the error text.
+- **Unexpected errors:** both doors answer with a generic message. Measured: a raw Postgres error includes the failing row and the constraint name.
+- **Tests:** the optional fast-check test is included in PR 1. Budget: about 14 tests in PR 1, 7 in the GraphQL stream, 5 in the MCP stream. PR 1 grew by the `isLiked` regression tests and by tests for the two safety rules in D5. Contract tests are in PR 1, so PR 1's description records the deliberate-break check.
+- **Foundation in two builder runs** on the same branch: first the test setup with D5 and D2, then the contracts, lint, CI and the pull request.
+- **End-to-end:** the GraphQL and parity tests run against the built app, served on a free port.
+- **Test database:** Postgres in Docker, in its own container on its own port, with one database per tree. On Marty's machine port 5433 belongs to another project.
+- **Dependencies:** each stream adds its own. The lockfile conflict is settled at integration by regenerating the lockfile.
+- **Contracts:** `app/contracts/` is frozen after PR 1. A stream that needs a change stops and says so, and the change goes through `main`.
+- **Trees:** every builder works in a worktree, the foundation builder too, with an `.env` that holds local URLs only. No builder works in the main tree, whose `.env` reaches Neon.
+- **CI:** Node 24.
+- **This file:** it is committed, with these decisions, as the first commit of PR 1.
+- **Left alone:** README claims that predate this work and that the code does not match (`validateToken`, Flowbite, Remix Hook Forms, a paginated feed).

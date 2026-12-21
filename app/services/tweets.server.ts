@@ -48,7 +48,7 @@ export async function getFeed(currentUserId: string): Promise<TweetRecord[]> {
       p.username,
       p.avatar_url,
       COUNT(l.profile_id)::int AS like_count,
-      BOOL_OR(l.profile_id = ${currentUserId})::bool AS is_liked
+      COALESCE(BOOL_OR(l.profile_id = ${currentUserId}), false) AS is_liked
     FROM tweets t
     JOIN profiles p ON p.id = t.profile_id
     LEFT JOIN likes l ON l.tweet_id = t.id
@@ -95,7 +95,7 @@ export async function getTweetsByUser(
       p.username,
       p.avatar_url,
       COUNT(l.profile_id)::int AS like_count,
-      BOOL_OR(l.profile_id = ${currentUserId ?? ""})::bool AS is_liked
+      COALESCE(BOOL_OR(l.profile_id = ${currentUserId ?? ""}), false) AS is_liked
     FROM tweets t
     JOIN profiles p ON p.id = t.profile_id
     LEFT JOIN likes l ON l.tweet_id = t.id

@@ -18,8 +18,34 @@ npm run dev              # Start dev server
 npm run build            # Production build
 npm run start            # Start production server
 npx react-router typegen # Regenerate route types after changing routes.ts
+npm run typecheck        # Generate route types, then run tsc
+npm run lint             # ESLint (flat config in eslint.config.js)
+npm run test:db:up       # Start the local test Postgres in Docker (127.0.0.1:5434)
+npm test                 # Run every test: unit, then database
+npm run test:unit        # Tests that need no database
+npm run test:db          # Reset the test database, migrate, run database tests
+npm run test:db:down     # Stop the test Postgres and delete its data
 psql $DATABASE_URL < migrations/001-initial-schema.sql  # Run DB migration
 ```
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, the unit tests, the build and the database tests on every pull request.
+
+## Testing
+
+Vitest, configured in `vitest.config.ts` as two projects split by folder:
+
+```
+tests/
+  unit/     no database: schemas, contracts, small pure helpers
+  db/       against the test database: services and contract tests
+  setup/    shared setup, URL check and seed helpers (never run as tests)
+```
+
+- **Tests read `TEST_DATABASE_URL` only** — from the environment, then `.env.test`. They never read `DATABASE_URL` or `.env`.
+- **The setup refuses a database that is not local.** Before any reset it checks that the URL has one host (`localhost`, `127.0.0.1` or `::1`) and a database name containing `test`. Never point tests at Neon.
+- **Contract tests** (`tests/db/contracts.test.ts`) call each real service and parse the result with its schema from `app/contracts/`. If a service changes its output shape, they fail.
+- Each database test empties the tables and seeds exactly the rows it needs, with explicit `created_at` values.
+- Every test name states a behaviour in plain words.
 
 ## Architecture: Three-Layer API-First Design
 

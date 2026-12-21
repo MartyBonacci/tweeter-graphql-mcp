@@ -50,7 +50,15 @@
 ## Testing
 
 ### Unit & Integration
-- **Vitest**
+- **Vitest** — two projects: `unit` (no database) and `db` (local test Postgres)
+- **fast-check** (5.x) — property-based tests, such as the tweet length rule
+
+### Linting
+- **ESLint** (10.x) with a flat config (`eslint.config.js`)
+- **@eslint/js** and **typescript-eslint** — the recommended rule sets only
+
+### Continuous Integration
+- **GitHub Actions** — one workflow, `.github/workflows/ci.yml`, with a `postgres:18-alpine` service container
 
 ### End-to-End
 - **Playwright**
@@ -64,6 +72,11 @@
 - `tailwindcss` + `flowbite` / `flowbite-react` (styling)
 - `cloudinary` (image uploads)
 - `uuid` / uuidv7 generation
+
+### Testing and Tooling (dev dependencies)
+- `vitest` (test runner)
+- `fast-check` (property-based tests)
+- `eslint`, `@eslint/js`, `typescript-eslint` (linting)
 
 ### General Purpose
 - `date-fns` (date manipulation, if needed)

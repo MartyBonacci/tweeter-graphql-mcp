@@ -1,24 +1,20 @@
-import { sql } from "./db.server";
+import { getUserById, validateToken } from "~/services/auth.server";
+import type { AuthUser } from "~/services/auth.server";
 import { getSession } from "./session.server";
 
 /**
  * Profile shape returned by authentication.
  * This is the "current user" object available to all authenticated routes.
+ * It is defined in the auth service, which owns the lookup.
  */
-export type AuthUser = {
-  id: string;
-  username: string;
-  email: string;
-  bio: string | null;
-  avatarUrl: string | null;
-};
+export type { AuthUser };
 
 /**
  * Authenticate an incoming request.
  *
  * Checks for a bearer token first (mobile/external clients), then falls
  * back to the cookie session (web clients). Both resolve to the same
- * AuthUser shape.
+ * AuthUser shape, through the auth service.
  *
  * Returns the authenticated user or null if no valid credentials are found.
  */
@@ -29,7 +25,7 @@ export async function authenticateRequest(
   const authHeader = request.headers.get("Authorization");
   if (authHeader?.startsWith("Bearer ")) {
     const token = authHeader.slice(7);
-    return getUserByToken(token);
+    return validateToken(token);
   }
 
   // 2. Fall back to cookie session (web clients)
@@ -50,21 +46,4 @@ export async function requireAuth(request: Request): Promise<AuthUser> {
     throw new Response("Unauthorized", { status: 401 });
   }
   return user;
-}
-
-// ── Internal helpers ─────────────────────────────────────────
-
-async function getUserById(id: string): Promise<AuthUser | null> {
-  const rows = await sql<AuthUser[]>`
-    SELECT id, username, email, bio, avatar_url
-    FROM profiles
-    WHERE id = ${id}
-  `;
-  return rows[0] ?? null;
-}
-
-async function getUserByToken(token: string): Promise<AuthUser | null> {
-  // Bearer tokens are profile IDs in this simplified implementation.
-  // In production, you'd use JWTs or opaque tokens with a tokens table.
-  return getUserById(token);
 }
