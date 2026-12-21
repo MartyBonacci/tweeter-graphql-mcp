@@ -1,6 +1,7 @@
 /**
  * The shared contracts: one Zod schema for each operation's input and
- * output, used by every front door (REST, GraphQL and MCP).
+ * output, used by the GraphQL and MCP front doors. REST predates the
+ * contracts and does not use them.
  *
  * Each schema has a TypeScript type of the same name, inferred from it.
  * `FeedOutput` the value is the schema; `FeedOutput` the type is what it
