@@ -428,8 +428,12 @@ Tweeter is a small demonstration of one set of services behind three front doors
 
 ## How this was built
 
+This repo starts from tweeter-abq-2 (https://github.com/MartyBonacci/tweeter-abq-2), built live at the first Claude Code ABQ meetup. The GraphQL API, the MCP server, the contracts, the tests and CI were added here.
+
 1. **Spec first.** The work started as a written spec: [docs/spec-graphql-mcp.md](docs/spec-graphql-mcp.md).
 2. **A review of the spec before any code.** A review read the codebase against the spec and reported what did not fit. Two of its findings were measured, not guessed: the feed query returned `isLiked` as null for a tweet with no likes, though the type said boolean; and the database client could not reach a local Postgres. Every ruling is recorded with its date and reason in the spec's "Decisions".
 3. **A shared foundation.** Pull request 1 merged first: the contracts, the test setup, lint and CI. Its contract tests are the ones that fail when a service changes its output shape.
 4. **Two streams in parallel.** GraphQL (pull request 2) and MCP (pull request 3) were built at the same time by separate builders, each in its own git worktree with its own database.
 5. **Integration through pull requests, with CI as the gate.** GraphQL merged first. The MCP branch then took in `main`; three files conflicted, and its pull request description records how each was settled. A pull request merges into `main` only after CI passes. This README is pull request 4.
+
+The mentor, the builders and the reviewer were Claude Code sessions. Marty Bonacci made each ruling recorded under Decisions, set up branch protection, and reviewed and merged each pull request.
