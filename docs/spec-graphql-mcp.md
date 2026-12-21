@@ -329,6 +329,15 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **The two CLAUDE.md notes** came from the reviewer of the integration run. The end-to-end paragraph described only the tests that build the app and use `fetch`, though the MCP test over stdio sits in the same folder. And "The internal API has two doors" stood near an MCP section that calls itself a front door too. Pages have two doors to call, REST and GraphQL; the services have three, with MCP.
 - **Mentor's note, not Marty's words:** PR 4 also corrects every README statement that this work made false, such as the feed page's loader shown calling REST. A claim that was already wrong before this work is corrected only where it contradicts a new section (the feed is called "paginated"). The rest are listed for Marty and left alone.
 
+#### D23. Three more changes to PR 4: who built it, where it started, and three stale README items
+
+- **Ruling, in Marty's words (2026-12-21):** "D-6: yes. In "How this was built", add: "The mentor, the builders and the reviewer were Claude Code sessions. Marty Bonacci made each ruling recorded under Decisions, set up branch protection, and reviewed and merged each pull request.""
+- **Ruling, in Marty's words (2026-12-21):** "At the top of "How this was built", add: "This repo starts from tweeter-abq-2 (https://github.com/MartyBonacci/tweeter-abq-2), built live at the first Claude Code ABQ meetup. The GraphQL API, the MCP server, the contracts, the tests and CI were added here.""
+- **Ruling, in Marty's words (2026-12-21):** "Fix the three stale items you left alone: remove Flowbite and Remix hook forms from the tech stack, make the Programmatic Routes sample match app/routes.ts, and correct the project tree (uploadAvatar is in utils/cloudinary.server.ts; add getUserById and getTweetsByUser)." "Check every changed sentence against the code".
+- **What it means:** both sentences go into the README word for word. The three items D22 had left alone are now corrected. This replaces the "Left alone" line under the mentor's defaults.
+- **Checked before the builder started:** `tweeter-abq-2` is a public repository, and this repo's history contains its commits up to `294a88f`. Pull requests 1, 2 and 3 were each merged by Marty's account. The ruleset `protect-main` is active. Neither Flowbite nor a hook-forms package is in `package.json`.
+- **Mentor's note, not Marty's words:** once the sample shows the real `app/routes.ts`, three sentences of the README that say `RouteConfig[]` contradict it, because the file says `satisfies RouteConfig`. They are corrected in the README by the rule of D22. `CLAUDE.md` and the `.specswarm` files make the same claims about `RouteConfig[]`, Flowbite and Remix Hook Forms. Those are left as they are, for Marty to decide.
+
 ### Mentor's technical defaults
 
 Marty has not ruled on these. They were listed in the review. He can overturn any of them.
@@ -350,4 +359,4 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **Trees:** every builder works in a worktree, the foundation builder too, with an `.env` that holds local URLs only. No builder works in the main tree, whose `.env` reaches Neon.
 - **CI:** Node 24.
 - **This file:** it is committed, with these decisions, as the first commit of PR 1.
-- **Left alone:** README claims that predate this work and that the code does not match (Flowbite, Remix Hook Forms). Two from the first list changed: `validateToken` now exists (D4), and "paginated" is corrected in PR 4 because it contradicts the production note (D22).
+- **Left alone:** nothing in the README. D23 corrected the last stale claims there. The same claims in `CLAUDE.md` and `.specswarm/` (`RouteConfig[]`, Flowbite, Remix Hook Forms) are still as they were.
