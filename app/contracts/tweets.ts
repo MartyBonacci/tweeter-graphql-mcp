@@ -37,12 +37,13 @@ export const FeedOutput = z.array(FeedTweet);
 export const PostTweetInput = tweetSchema;
 
 /**
- * The tweet as `createTweet` returns it, without author or like data.
- * It keeps `profileId`: that is the poster's own id, which they already hold.
+ * The tweet just posted, without author or like data.
+ *
+ * Decision D10: no profile id. The service still returns `profileId`, and
+ * parsing drops it, so no output of the contracts carries a profile id.
  */
 export const PostTweetOutput = z.object({
   id: z.string(),
-  profileId: z.string(),
   content: z.string(),
   createdAt: IsoDateTime,
 });

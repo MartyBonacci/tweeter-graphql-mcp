@@ -59,16 +59,19 @@ describe("service results satisfy the shared contracts", () => {
     expect(ProfileOutput.parse(await getProfile("nobody"))).toBeNull();
   });
 
-  it("the tweet the service creates satisfies PostTweetOutput", async () => {
+  it("the tweet the service creates satisfies PostTweetOutput and carries no profile id once parsed", async () => {
     expectTypeOf<Awaited<ReturnType<typeof createTweet>>>().toExtend<
       z.input<typeof PostTweetOutput>
     >();
 
     const alice = await insertProfile("alice");
 
-    const tweet = PostTweetOutput.parse(await createTweet(alice, "Hello, Tweeter"));
+    const record = await createTweet(alice, "Hello, Tweeter");
+    const tweet = PostTweetOutput.parse(record);
 
-    expect(tweet).toMatchObject({ profileId: alice, content: "Hello, Tweeter" });
+    expect(record).toHaveProperty("profileId", alice);
+    expect(tweet).not.toHaveProperty("profileId");
+    expect(tweet).toMatchObject({ content: "Hello, Tweeter" });
     expect(PostTweetOutput.parse(tweet)).toEqual(tweet);
   });
 
