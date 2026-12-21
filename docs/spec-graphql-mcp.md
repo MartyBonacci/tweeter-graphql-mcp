@@ -338,6 +338,15 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Checked before the builder started:** `tweeter-abq-2` is a public repository, and this repo's history contains its commits up to `294a88f`. Pull requests 1, 2 and 3 were each merged by Marty's account. The ruleset `protect-main` is active. Neither Flowbite nor a hook-forms package is in `package.json`.
 - **Mentor's note, not Marty's words:** once the sample shows the real `app/routes.ts`, three sentences of the README that say `RouteConfig[]` contradict it, because the file says `satisfies RouteConfig`. They are corrected in the README by the rule of D22. `CLAUDE.md` and the `.specswarm` files make the same claims about `RouteConfig[]`, Flowbite and Remix Hook Forms. Those are left as they are, for Marty to decide.
 
+#### D24. The last change to PR 4
+
+- **Ruling, in Marty's words (2026-12-21):** "D-8: fix it. Replace the line with: "Zod validation at the API. Pages pass form fields on unchecked; REST checks every JSON body it reads, and GraphQL and MCP check every argument against the shared contracts.""
+- **Ruling, in Marty's words (2026-12-21):** "D-7: fix the same stale claims in CLAUDE.md and the .specswarm files (RouteConfig[], Flowbite, Remix Hook Forms)."
+- **Ruling, in Marty's words (2026-12-21):** "Wording gap: after my "who built it" sentence, add: "The mentor wrote each builder's brief and checked its work. A separate reviewer session read each diff without having seen it written.""
+- **Ruling, in Marty's words (2026-12-21):** "This is the last change to PR 4. Anything else you find, list it and leave it."
+- **Checked before the builder started:** no page or component imports the Zod schemas in `app/utils/validation.ts`; pages pass form fields to the API as they are. The four REST routes that read a JSON body each check it with Zod.
+- **One clause was not yet true, and the mentor made it true:** "A separate reviewer session read each diff". The reviewer had read the diff of every builder run but one. On 2026-12-20 the login expired during the first GraphQL run, and its reviewer could not start. That diff (`8f7abc2..54a4afa`: the endpoint, the schema check, the end-to-end and parity tests) merged with PR 2 on the mentor's reading and on CI. On 2026-12-21 the mentor ran the dispatcher's own prepared review on it. The reviewer found no defect in the resolvers, the error masking, the output parsing or the schema. It raised one low point, which is listed for Marty and left alone: the GraphQL endpoint sets no CORS option of its own.
+
 ### Mentor's technical defaults
 
 Marty has not ruled on these. They were listed in the review. He can overturn any of them.
@@ -359,4 +368,4 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **Trees:** every builder works in a worktree, the foundation builder too, with an `.env` that holds local URLs only. No builder works in the main tree, whose `.env` reaches Neon.
 - **CI:** Node 24.
 - **This file:** it is committed, with these decisions, as the first commit of PR 1.
-- **Left alone:** nothing in the README. D23 corrected the last stale claims there. The same claims in `CLAUDE.md` and `.specswarm/` (`RouteConfig[]`, Flowbite, Remix Hook Forms) are still as they were.
+- **Left alone:** nothing that D22 to D24 named. What the last run found beyond them is listed in pull request 4's description, as Marty asked.
