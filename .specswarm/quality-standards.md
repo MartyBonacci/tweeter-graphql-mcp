@@ -10,7 +10,7 @@
 
 ### Thresholds
 - **Minimum quality score**: 90/100
-- **Minimum test coverage**: 90%
+- **Test coverage**: no coverage gate (see Testing Requirements)
 - **Enforce gates**: true
 
 ### Code Quality
@@ -22,20 +22,26 @@
 
 ## Testing Requirements
 
-### Required
-- **Unit tests**: Required for all service functions (`app/services/*.server.ts`)
-- **Integration tests**: Required for all API routes (`app/routes/api/v1/*.tsx`)
-- **E2E tests**: Required for critical user flows (signup, signin, tweet, like, profile)
+> **Note, 2026-12-20:** this section, and the coverage line under Thresholds,
+> replaced the defaults written by `/specswarm:init` (90% coverage targets,
+> Playwright end-to-end tests). The source is the "Tests" section of
+> `docs/spec-graphql-mcp.md` (decision D13).
 
-### Frameworks
-- **Unit/Integration**: Vitest
-- **E2E**: Playwright
+### Suite
+- **Size**: a small suite of about 15 to 25 tests in total
+- **Framework**: Vitest, for every kind of test
+- **Names**: every test name states a behaviour in plain words
 
-### Coverage Targets
-- Services layer: 90%+ (business logic)
-- API routes: 90%+ (request/response handling)
-- Page routes: 80%+ (thin orchestrators, less logic)
-- Utilities: 90%+
+### Four kinds of test
+- **Unit tests**: the shared contract schemas (valid input passes, a 141-character tweet fails)
+- **Adapter tests**: each GraphQL resolver and each MCP tool handler, with the service stubbed, checked against the output schema
+- **Contract tests**: each real service against the test database, its result parsed with the output schema
+- **End-to-end tests**: one per front door, nothing stubbed: GraphQL over HTTP, and MCP over stdio
+
+### Out of scope
+- No browser tests (no Playwright)
+- No mutation testing
+- No coverage gate
 
 ## Performance Budgets
 
@@ -71,7 +77,7 @@
 
 ## Notes
 
-- Quality level: Strict (90/90)
+- Quality level: Strict (quality score 90; tests follow the spec, with no coverage gate)
 - Created by `/specswarm:init`
 - Enforced by `/specswarm:ship` before merge
 - Review and adjust these standards as the project matures
