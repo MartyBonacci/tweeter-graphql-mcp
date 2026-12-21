@@ -414,12 +414,12 @@ Run `npx react-router typegen` to regenerate types after changing routes.
 
 Tweeter is a small demonstration of one set of services behind three front doors. It runs locally, and nothing in it is ready for real users. The items below say why, and what production would need. The D-numbers are decisions recorded in [docs/spec-graphql-mcp.md](docs/spec-graphql-mcp.md).
 
-1. **The bearer token is the profile id (D12). Never deployed as it stands.** REST still returns profile ids, for example from the public profile endpoint, which needs no sign-in, so anyone who can read one can post as that user. Production needs real tokens that are never returned in an answer, expire, and can be revoked.
+1. **The bearer token is the profile id (D12). Never deployed as it stands.** REST still returns profile ids, for example from the public profile endpoint, which needs no sign-in, so anyone who can read one can post as that user. Production needs real tokens: random values, separate from the profile id, that expire and can be revoked.
 2. **The GraphQL feed is public while the REST feed requires sign-in (D1).** `query feed` answers anyone; `GET /api/v1/tweets` answers 401 without a cookie or token. Production would choose one rule for the feed and apply it at every door.
 3. **The feed has no limit input, fixed at 50 (D16).** REST, GraphQL and `get_feed` all return the 50 newest tweets, and a client cannot ask for fewer. Production needs a limit the client sets, with a maximum.
 4. **REST's public profile endpoint still returns each user's email (D3).** `GET /api/v1/profiles/:username` needs no sign-in, and its answer includes `email`. GraphQL and MCP do not return it. Production would remove it from REST too.
 5. **No rate limits.** Nothing limits how often a client signs in, signs up, posts or reads, at any door.
-6. **No pagination.** No door can reach a tweet older than the newest 50.
+6. **No pagination.** The feed and a user's tweets stop at the newest 50, and no door can ask for the next page.
 7. **No monitoring.** Unexpected errors are written to the server's log and nowhere else. There are no metrics, alerts or tracing.
 
 ## How this was built
