@@ -40,7 +40,7 @@ A simplified Twitter clone styled like the 140-character era with a classic blue
                   PostgreSQL (profiles, tweets, likes)
 ```
 
-The services are the core. REST, GraphQL and MCP are thin adapters in front of them: each one checks its input, calls a service, and returns the result. No business logic is copied into a door.
+The services are the core. REST, GraphQL and MCP are thin adapters in front of them: all business logic and every SQL query live in the services, and no door copies them. Each GraphQL resolver and each MCP tool checks its input with a contract, calls a service, and returns the result. REST is looser: signout calls no service, it only clears the session cookie, and the multipart form of the profile update passes `bio` on without checking it.
 
 - **REST** (`app/routes/api/v1/`) — Versioned JSON endpoints. Handles authentication (cookie or bearer token) and delegates to the service layer. It predates the shared contracts and does not use them.
 - **GraphQL** (`app/routes/api/graphql.tsx`, schema and resolvers in `app/graphql/`) — One endpoint for queries and a mutation. Each resolver parses its arguments with a contract, calls one service, and parses the result with the contract's output schema.
@@ -152,7 +152,7 @@ All endpoints return JSON. Prefix: `/api/v1`
 |--------|----------|-------------|------|
 | POST | `/api/v1/auth/signup` | Create account, returns token + profile | None |
 | POST | `/api/v1/auth/signin` | Authenticate, returns token + profile | None |
-| POST | `/api/v1/auth/signout` | Invalidate session/token | Required |
+| POST | `/api/v1/auth/signout` | Clear the session cookie (a bearer token stays valid) | None |
 
 ### Tweets
 
@@ -240,7 +240,11 @@ The same mutation without the `Authorization` line is refused:
 {"errors":[{"message":"You must be signed in to post a tweet.",…,"extensions":{"code":"UNAUTHENTICATED"}}],"data":null}
 ```
 
-A tweet longer than 140 characters is refused with `Tweet must be 140 characters or less` and the code `BAD_USER_INPUT`. Any other error answers `Something went wrong. Please try again.` and nothing more.
+A tweet longer than 140 characters is refused with `Tweet must be 140 characters or less` and the code `BAD_USER_INPUT`. Any other error a resolver throws answers `Something went wrong. Please try again.` and nothing more. A mistake in the query itself, such as an unknown field or a syntax error, comes back with GraphQL's own message:
+
+```json
+{"errors":[{"message":"Cannot query field \"nope\" on type \"Query\".","locations":[{"line":1,"column":3}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}
+```
 
 ### The explorer
 
@@ -344,7 +348,7 @@ To run the tests (Docker is needed for the test database):
 2. Run every test: `npm test`
 3. Stop it and delete its data: `npm run test:db:down`
 
-Tests read `TEST_DATABASE_URL` only, from the environment or `.env.test`, never the `DATABASE_URL` in `.env`. When neither sets it, they use the database `npm run test:db:up` starts. The setup refuses any database that is not local, because the tests empty its tables. `npm run typecheck` and `npm run lint` are the other two checks CI runs.
+Tests read `TEST_DATABASE_URL` only, from the environment or `.env.test`, never the `DATABASE_URL` in `.env`. When neither sets it, they use the database `npm run test:db:up` starts. The setup refuses any database that is not local, because the tests empty its tables. On every pull request CI runs `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run build` and `npm run test:db`.
 
 ## Data Structure
 
