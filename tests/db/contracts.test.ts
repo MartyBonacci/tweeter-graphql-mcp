@@ -19,7 +19,7 @@ import { emptyTables, insertLike, insertProfile, insertTweet } from "../setup/se
 describe("service results satisfy the shared contracts", () => {
   beforeEach(emptyTables);
 
-  it("the feed the service returns satisfies FeedOutput", async () => {
+  it("the feed the service returns satisfies FeedOutput and names authors by username, not profile id", async () => {
     expectTypeOf<TweetRecord[]>().toExtend<z.input<typeof FeedOutput>>();
 
     const alice = await insertProfile("alice");
@@ -35,11 +35,13 @@ describe("service results satisfy the shared contracts", () => {
       ["Nobody has liked this yet", 0, false],
     ]);
     expect(feed[0]?.createdAt).toBe("2026-01-01T11:00:00.000Z");
+    expect(feed[0]?.username).toBe("alice");
+    expect(feed[0]).not.toHaveProperty("profileId");
     // The schema parses its own output again unchanged.
     expect(FeedOutput.parse(feed)).toEqual(feed);
   });
 
-  it("the profile the service returns satisfies ProfileOutput and carries no email once parsed, and an unknown username gives null", async () => {
+  it("the profile the service returns satisfies ProfileOutput and carries no email or id once parsed, and an unknown username gives null", async () => {
     expectTypeOf<ProfileRecord | null>().toExtend<z.input<typeof ProfileOutput>>();
 
     const alice = await insertProfile("alice");
@@ -48,8 +50,10 @@ describe("service results satisfy the shared contracts", () => {
     const profile = ProfileOutput.parse(record);
 
     expect(record).toHaveProperty("email");
+    expect(record).toHaveProperty("id", alice);
     expect(profile).not.toHaveProperty("email");
-    expect(profile).toMatchObject({ id: alice, username: "alice", bio: null, avatarUrl: null });
+    expect(profile).not.toHaveProperty("id");
+    expect(profile).toMatchObject({ username: "alice", bio: null, avatarUrl: null });
     expect(ProfileOutput.parse(profile)).toEqual(profile);
 
     expect(ProfileOutput.parse(await getProfile("nobody"))).toBeNull();
@@ -68,14 +72,15 @@ describe("service results satisfy the shared contracts", () => {
     expect(PostTweetOutput.parse(tweet)).toEqual(tweet);
   });
 
-  it("a valid token resolves to its user, who satisfies ViewerOutput, and an unknown token resolves to nobody", async () => {
+  it("a valid token resolves to its user, who satisfies ViewerOutput without an id, and an unknown token resolves to nobody", async () => {
     expectTypeOf<AuthUser | null>().toExtend<z.input<typeof ViewerOutput>>();
 
     const alice = await insertProfile("alice");
 
     const viewer = ViewerOutput.parse(await validateToken(alice));
 
-    expect(viewer).toEqual({ id: alice, username: "alice", bio: null, avatarUrl: null });
+    expect(viewer).toEqual({ username: "alice", bio: null, avatarUrl: null });
+    expect(viewer).not.toHaveProperty("id");
     expect(await validateToken(uuidv7())).toBeNull();
   });
 });

@@ -9,10 +9,15 @@ import { IsoDateTime } from "./date";
 // characters and JavaScript counts UTF-16 units, so a length check on output
 // could reject a row the database accepted and break the whole feed.
 
-/** One tweet in the feed, with its author and like metadata. */
+/**
+ * One tweet in the feed, with its author and like metadata.
+ *
+ * Decision D10: the author is named by `username`, never by profile id. The
+ * service still returns `profileId`, and parsing drops it: a bearer token is
+ * a profile id, so a profile id in a public answer is a credential.
+ */
 const FeedTweet = z.object({
   id: z.string(),
-  profileId: z.string(),
   content: z.string(),
   createdAt: IsoDateTime,
   username: z.string(),
@@ -31,7 +36,10 @@ export const FeedOutput = z.array(FeedTweet);
  */
 export const PostTweetInput = tweetSchema;
 
-/** The tweet as `createTweet` returns it, without author or like data. */
+/**
+ * The tweet as `createTweet` returns it, without author or like data.
+ * It keeps `profileId`: that is the poster's own id, which they already hold.
+ */
 export const PostTweetOutput = z.object({
   id: z.string(),
   profileId: z.string(),
