@@ -251,7 +251,8 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 #### D10. The new doors show usernames, not profile ids
 
 - **Ruling, in Marty's words (2026-12-20):** "Before the contracts freeze, can the feed, profile, and viewer outputs drop profile ids and use usernames? If nothing on the feed page needs the id, remove it."
-- **What it means:** `FeedOutput` has no `profileId`, and `ProfileOutput` and `ViewerOutput` have no `id`. A tweet keeps its own `id`. This changes the field lists in D3 above and in R1 of the contracts. `PostTweetOutput` keeps `profileId`: it is the id of the user who just posted, who already holds it as their own token.
+- **What it means:** `FeedOutput` has no `profileId`, and `ProfileOutput` and `ViewerOutput` have no `id`. A tweet keeps its own `id`. This changes the field lists in D3 above and in R1 of the contracts.
+- **Added by Marty, 2026-12-20:** "drop profileId from PostTweetOutput too, unless something needs it, and assert its absence like the others. Then no output of the new contracts carries a profile id." Nothing needs it: the feed page's action only redirects after posting. `PostTweetOutput` is `id`, `content`, `createdAt`.
 - **Reason:** Measured: no page uses a profile id. The feed page, the profile page and `TweetCard` use the tweet's `id` and the author's `username` only. A bearer token is the profile id (see D12), so a profile id in a public answer is a credential.
 
 #### D11. The two shared messages stay as written
