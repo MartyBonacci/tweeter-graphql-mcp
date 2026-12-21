@@ -322,6 +322,13 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Ruling, in Marty's words (2026-12-20):** "I will merge PR 2 first, then you update PR 3 against main and record each conflict in its description. Before I merge PR 2 I need the before-and-after screenshots of the feed page."
 - **What it means:** GraphQL merges first. The MCP branch then takes in `main`, and its pull request description lists every file that conflicted and how each conflict was settled, as "Pull requests" above requires.
 
+#### D22. PR 4: what the README's production note names, and two fixes to CLAUDE.md
+
+- **Ruling, in Marty's words (2026-12-21):** "Start PR 4, the README. Fix the two CLAUDE.md notes there." "In the honest production note, name these three, in this order: 1. The bearer token is the profile id (D12). Never deployed as it stands. 2. The GraphQL feed is public while the REST feed requires sign-in (D1). 3. The feed has no limit input, fixed at 50 (D16)."
+- **What it means:** the README's note on scope opens with those three, in that order. After them come the items earlier decisions and "README additions" already require: REST's public profile endpoint still returns each user's email (D3), and rate limits, pagination and monitoring.
+- **The two CLAUDE.md notes** came from the reviewer of the integration run. The end-to-end paragraph described only the tests that build the app and use `fetch`, though the MCP test over stdio sits in the same folder. And "The internal API has two doors" stood near an MCP section that calls itself a front door too. Pages have two doors to call, REST and GraphQL; the services have three, with MCP.
+- **Mentor's note, not Marty's words:** PR 4 also corrects every README statement that this work made false, such as the feed page's loader shown calling REST. A claim that was already wrong before this work is corrected only where it contradicts a new section (the feed is called "paginated"). The rest are listed for Marty and left alone.
+
 ### Mentor's technical defaults
 
 Marty has not ruled on these. They were listed in the review. He can overturn any of them.
@@ -343,4 +350,4 @@ Marty has not ruled on these. They were listed in the review. He can overturn an
 - **Trees:** every builder works in a worktree, the foundation builder too, with an `.env` that holds local URLs only. No builder works in the main tree, whose `.env` reaches Neon.
 - **CI:** Node 24.
 - **This file:** it is committed, with these decisions, as the first commit of PR 1.
-- **Left alone:** README claims that predate this work and that the code does not match (`validateToken`, Flowbite, Remix Hook Forms, a paginated feed).
+- **Left alone:** README claims that predate this work and that the code does not match (Flowbite, Remix Hook Forms). Two from the first list changed: `validateToken` now exists (D4), and "paginated" is corrected in PR 4 because it contradicts the production note (D22).
