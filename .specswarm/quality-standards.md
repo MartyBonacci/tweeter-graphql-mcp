@@ -67,8 +67,8 @@
 ### API-First Validation
 - Page routes must NOT import from `app/services/`
 - Page routes must NOT import from `app/utils/db.server.ts`
-- All data operations must go through `/api/v1/*` endpoints
-- API routes must validate all inputs with Zod before calling services
+- All data operations must go through the internal API: REST (`/api/v1/*`) or GraphQL (`/api/graphql`)
+- API routes and GraphQL resolvers must validate all inputs with Zod before calling services (resolvers use the shared contracts in `app/contracts/`)
 
 ### Type Safety
 - No `any` types

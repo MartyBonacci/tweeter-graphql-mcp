@@ -47,6 +47,11 @@
 ### Storage
 - **Cloudinary** — profile avatar uploads
 
+### GraphQL
+- **graphql-yoga** (6.x) with **graphql** (17.x) — the endpoint `/api/graphql`, served from a React Router resource route
+  - Schema written as SDL in `app/graphql/schema.ts`; resolvers parse with the shared contracts in `app/contracts/`
+  - The browser explorer only under `npm run dev`
+
 ## Testing
 
 ### Unit & Integration
@@ -61,7 +66,7 @@
 - **GitHub Actions** — one workflow, `.github/workflows/ci.yml`, with a `postgres:18-alpine` service container
 
 ### End-to-End
-- **Playwright**
+- **Vitest** with `fetch` — the built app over real HTTP against the test database (no Playwright, decision D13)
 
 ## Approved Libraries
 
@@ -71,6 +76,7 @@
 - `@node-rs/argon2` (password hashing)
 - `tailwindcss` + `flowbite` / `flowbite-react` (styling)
 - `cloudinary` (image uploads)
+- `graphql` + `graphql-yoga` (the GraphQL endpoint)
 - `uuid` / uuidv7 generation
 
 ### Testing and Tooling (dev dependencies)
@@ -87,12 +93,13 @@
 - No classes or OOP patterns — functional programming only
 - No ORMs (Prisma, Drizzle, etc.) — raw parameterized SQL only
 - No file-based routing — programmatic routes in `app/routes.ts`
-- No direct DB access in page routes — must go through API layer via `fetch()`
+- No direct DB access in page routes — must go through the internal API (REST or GraphQL) via `fetch()`
 - No `useEffect` for data fetching — use loaders
 - No client-side fetch for mutations — use actions
 
 ### Libraries
 - No Redux, MobX, or Zustand — server-first state via loaders
+- No client-side GraphQL library (Apollo Client, urql, Relay) — pages send GraphQL from loaders and actions
 - No Moment.js — use `date-fns` if needed
 - No PropTypes — TypeScript handles type checking
 - No class components — functional components only

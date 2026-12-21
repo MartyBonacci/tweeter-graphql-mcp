@@ -9,14 +9,14 @@
 ## Governing Principles
 
 ### 1. API-First Architecture
-All business logic is exposed through versioned REST endpoints (`/api/v1/*`). Web page routes consume the API via internal `fetch()` calls — they never import services or query the database directly. This proves the API contract works before any external client is built.
+All business logic is exposed through the internal API, which has two doors onto the same services: versioned REST endpoints (`/api/v1/*`) and one GraphQL endpoint (`/api/graphql`). Web page routes consume the API via internal `fetch()` calls — they never import services or query the database directly. This proves the API contract works before any external client is built.
 
 ### 2. Functional Programming Only
 No classes, no OOP patterns. Pure functions, composition, and immutable data transformations everywhere. Services are pure functions that accept validated plain data and return typed results.
 
 ### 3. Three-Layer Separation
 - **Page routes** — thin orchestrators (~15 lines max), forward cookies, call API, return data or redirect
-- **API routes** — validate requests with Zod, delegate to services, return JSON
+- **API routes** — REST (`/api/v1/*`) and GraphQL (`/api/graphql`): validate requests with Zod, delegate to services, return JSON
 - **Services** — all business logic and DB queries, accept plain data, return typed results
 
 ### 4. Type Safety End-to-End
@@ -42,3 +42,4 @@ React Router v7 loaders for data fetching, actions for mutations. No `useEffect`
 | 2026-02-12 | Raw SQL over ORM | Full control, simpler mental model, no abstraction leaks |
 | 2026-02-12 | Dual auth (cookie + bearer) | Single API serves both web and mobile without separate endpoints |
 | 2026-02-12 | Programmatic routes | Explicit route config over magic file-based conventions |
+| 2026-12-20 | Pages call the internal API, REST or GraphQL; the feed page moves to GraphQL | Shows one page on the second door; the rule that a page never imports a service or the database stays (spec-graphql-mcp D6) |

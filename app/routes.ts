@@ -31,4 +31,7 @@ export default [
 
   // ── API v1: Profiles ───────────────────────────────────────
   route("api/v1/profiles/:username", "routes/api/v1/profiles.$username.tsx"),
+
+  // ── GraphQL: one endpoint onto the same services ───────────
+  route("api/graphql", "routes/api/graphql.tsx"),
 ] satisfies RouteConfig;

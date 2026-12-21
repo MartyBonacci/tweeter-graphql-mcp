@@ -1,55 +1,59 @@
 import type { Route } from "./+types/feed";
 import { redirect } from "react-router";
-import { apiFetch, apiMutate } from "~/utils/api.server";
+import { z } from "zod";
+import { FeedOutput, PostTweetOutput, ViewerOutput } from "~/contracts";
+import { graphqlFetch } from "~/utils/graphql.server";
 import { TweetCard } from "~/components/TweetCard";
 import { TweetForm } from "~/components/TweetForm";
 
 /**
- * Shape of the JSON returned by GET /api/v1/tweets.
- * Defined locally so this page route never imports from services.
+ * This page talks to the internal GraphQL API (/api/graphql). It asks for
+ * exactly the fields it renders, and both answers are parsed with the
+ * shared contracts, so the types come from `app/contracts/`.
  */
-type FeedData = {
-  tweets: {
-    id: string;
-    content: string;
-    createdAt: string;
-    username: string;
-    avatarUrl: string | null;
-    likeCount: number;
-    isLiked: boolean;
-  }[];
-  user: {
-    id: string;
-    username: string;
-    avatarUrl: string | null;
-  };
-};
+const FEED_PAGE_QUERY = /* GraphQL */ `
+  query FeedPage {
+    viewer { username bio avatarUrl }
+    feed { id content createdAt username avatarUrl likeCount isLiked }
+  }
+`;
+const FeedPageData = z.object({ viewer: ViewerOutput, feed: FeedOutput });
+
+const POST_TWEET_MUTATION = /* GraphQL */ `
+  mutation PostTweet($content: String!) {
+    postTweet(content: $content) { id content createdAt }
+  }
+`;
+const PostTweetData = z.object({ postTweet: PostTweetOutput });
 
 /**
- * GET /feed — Load the tweet timeline for the authenticated user.
+ * GET /feed — Load the signed-in user and the timeline in one request.
+ * Nobody signed in, or any failure, sends the visitor to /signin.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   try {
-    const { data } = await apiFetch<FeedData>(request, "/api/v1/tweets");
-    return data;
+    const { viewer, feed } = await graphqlFetch(request, FEED_PAGE_QUERY, FeedPageData);
+    if (viewer) return { viewer, tweets: feed };
   } catch {
-    throw redirect("/signin");
+    // Fall through to the redirect below.
   }
+  throw redirect("/signin");
 }
 
 /**
- * POST /feed — Create a new tweet via the internal API.
+ * POST /feed — Post a tweet through the postTweet mutation.
+ * A refusal (400 or 401) is thrown as a Response for the error boundary.
  */
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
   const content = String(formData.get("content") ?? "");
 
-  await apiMutate(request, "/api/v1/tweets", "POST", { content });
+  await graphqlFetch(request, POST_TWEET_MUTATION, PostTweetData, { content });
   return redirect("/feed");
 }
 
 export default function Feed({ loaderData }: Route.ComponentProps) {
-  const { tweets, user } = loaderData;
+  const { tweets, viewer } = loaderData;
 
   return (
     <main className="mx-auto max-w-2xl">
@@ -68,7 +72,7 @@ export default function Feed({ loaderData }: Route.ComponentProps) {
             <TweetCard
               key={tweet.id}
               tweet={tweet}
-              currentUsername={user.username}
+              currentUsername={viewer.username}
             />
           ))}
         </div>
