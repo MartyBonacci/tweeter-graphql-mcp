@@ -451,4 +451,4 @@ This repo starts from tweeter-abq-2 (https://github.com/MartyBonacci/tweeter-abq
 4. **Two streams in parallel.** GraphQL (pull request 2) and MCP (pull request 3) were built at the same time by separate builders, each in its own git worktree with its own database.
 5. **Integration through pull requests, with CI as the gate.** GraphQL merged first. The MCP branch then took in `main`; three files conflicted, and its pull request description records how each was settled. A pull request merges into `main` only after CI passes. This README is pull request 4.
 
-The mentor, the builders and the reviewer were Claude Code sessions. Marty Bonacci made each ruling recorded under Decisions, set up branch protection, and reviewed and merged each pull request.
+The mentor, the builders and the reviewer were Claude Code sessions. Marty Bonacci made each ruling recorded under Decisions, set up branch protection, and reviewed and merged each pull request. The mentor wrote each builder's brief and checked its work. A separate reviewer session read each diff without having seen it written.
