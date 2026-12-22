@@ -3,6 +3,8 @@
 Repo: `MartyBonacci/tweeter-graphql-mcp` (public copy of `tweeter-abq-2`, history preserved)
 Delivery: four pull requests, CI green before each merge
 
+> **Changed by D25 and D26 (2026-12-21):** six in the end. Pull request 5 added one item to the README, and pull request 6 ticked the list under "Done when". See "Decisions".
+
 ## Stopping rule
 
 There is no time limit. Work until every item under "Done when" is checked. If something blocks progress, stop and say exactly what is blocking and what decision is needed. Do not stop because a session has run long, and do not mark an item done that has not been verified.
@@ -161,15 +163,17 @@ Add a GitHub Actions workflow that runs on pull requests and on pushes to main:
 
 ## Done when
 
-- [ ] A curl GraphQL query returns the feed.
-- [ ] An authenticated GraphQL mutation posts a tweet, and an unauthenticated one is refused.
-- [ ] The feed page loads and posts through GraphQL, and looks the same as before.
-- [ ] The parity test passes: REST and GraphQL return the same feed.
-- [ ] Claude Code, connected to the MCP server, can show the latest tweets and post one.
-- [ ] A 141-character tweet is rejected through both GraphQL and MCP with the same message.
-- [ ] Breaking a service's output shape fails a contract test.
-- [ ] The two end-to-end tests pass: a real HTTP GraphQL request, and a real MCP client calling a tool.
-- [ ] CI is green on every pull request.
+- [x] A curl GraphQL query returns the feed.
+- [x] An authenticated GraphQL mutation posts a tweet, and an unauthenticated one is refused.
+- [x] The feed page loads and posts through GraphQL, and looks the same as before.
+- [x] The parity test passes: REST and GraphQL return the same feed.
+- [x] Claude Code, connected to the MCP server, can show the latest tweets and post one.
+- [x] A 141-character tweet is rejected through both GraphQL and MCP with the same message.
+- [x] Breaking a service's output shape fails a contract test.
+- [x] The two end-to-end tests pass: a real HTTP GraphQL request, and a real MCP client calling a tool.
+- [x] CI is green on every pull request.
+
+> **Checked on 2026-12-21 (D26).** The mentor ran every line but the fifth on `main` at `4420ff7`, in a fresh checkout against a local database. Marty ran the fifth himself: `claude mcp add`, then the three prompts from the README.
 
 ## Decisions
 
@@ -346,6 +350,25 @@ Asked and answered on 2026-12-20. Where Marty wrote his own words, they are quot
 - **Ruling, in Marty's words (2026-12-21):** "This is the last change to PR 4. Anything else you find, list it and leave it."
 - **Checked before the builder started:** no page or component imports the Zod schemas in `app/utils/validation.ts`; pages pass form fields to the API as they are. The four REST routes that read a JSON body each check it with Zod.
 - **One clause was not yet true, and the mentor made it true:** "A separate reviewer session read each diff". The reviewer had read the diff of every builder run but one. On 2026-12-20 the login expired during the first GraphQL run, and its reviewer could not start. That diff (`8f7abc2..54a4afa`: the endpoint, the schema check, the end-to-end and parity tests) merged with PR 2 on the mentor's reading and on CI. On 2026-12-21 the mentor ran the dispatcher's own prepared review on it. The reviewer found no defect in the resolvers, the error masking, the output parsing or the schema. It raised one low point, which is listed for Marty and left alone: the GraphQL endpoint sets no CORS option of its own.
+
+#### D25. PR 5: the production note names the default CORS
+
+- **Ruling, in Marty's words (2026-12-21):** "Open PR 5, README only: add one item to the production note. "The GraphQL endpoint uses the library's default CORS, which echoes any origin and allows credentials. The session cookie is SameSite=Lax, which blocks the cross-site case today. Production would allow named origins only." Nothing else in PR 5."
+- **What it means:** the item is number 8 of the README's note on scope. The endpoint's behaviour is described, not changed. Because PR 5 was the README only, this entry arrives with PR 6.
+- **Reason:** found by the late review recorded under D24, then measured: a request carrying `Origin: https://evil.example` came back with that origin allowed, with credentials.
+
+#### D26. Every line under "Done when" is checked
+
+- **Ruling, in Marty's words (2026-12-21):** "Run the hand checks on main and report each line. Skip "claude mcp add" and the three prompts. I will run those myself." Then, the same day: "The MCP line is checked. I ran claude mcp add and the three prompts myself: feed, profile, and post all worked. Open the last pull request."
+- **What the mentor checked, on `main` at `4420ff7`:**
+  - A fresh `npm ci`, then typecheck, lint and build exit 0, and 32 of 32 tests pass. Those include the parity test and the two end-to-end tests.
+  - By hand against the built app: a curl feed query with no credentials answered; a mutation with a bearer token posted a tweet; one without was refused with "You must be signed in to post a tweet." and wrote no row.
+  - The feed page answered 200 with the session cookie and redirected to `/signin` without it; posting through its form redirected to `/feed` and the tweet appeared. Screenshots of the page on `main` before PR 2 and on `4420ff7`, with the same data and session, were pixel-identical at desktop and mobile sizes.
+  - A 141-character tweet through GraphQL answered exactly "Tweet must be 140 characters or less", and the MCP error text contained the same sentence.
+  - With `like_count` renamed in a scratch copy, the feed contract test failed on `likeCount`.
+  - Pull requests 1 to 4 each merged with `ci` passing, and all 19 CI runs to that point succeeded.
+- **What Marty checked:** Claude Code connected to the MCP server showed the latest tweets, looked up a profile and posted a tweet.
+- **Known and not fixed when this was written:** under `npm run dev` the dev server logs `Could not resolve "@node-rs/argon2-wasm32-wasi"`. It came in with PR 1, when `app/root.tsx` began to reach the auth service, which imports the password-hashing library. The built app is not affected, and no test or CI step starts the dev server. Marty has not yet ruled on a fix.
 
 ### Mentor's technical defaults
 
